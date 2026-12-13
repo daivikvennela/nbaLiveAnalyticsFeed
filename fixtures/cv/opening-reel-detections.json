@@ -1,0 +1,52 @@
+{
+  "note": "Directed overlay for the dunk window of clip 7 only. Coordinates are normalized top-left [x, y, w, h] against the video frame. Boxes are hand-tuned to track the ball handler, a supporting player, the rim, and the ball through the steal-and-dunk. This is the recording source of truth; it is not a raw detector dump. Swap for cv/analyze.py YOLOv8n output as a next step.",
+  "clipId": "7",
+  "space": "normalized",
+  "window": { "startMs": 4300, "endMs": 7300 },
+  "players": [
+    {
+      "id": "williams",
+      "team": "BKN",
+      "number": "8",
+      "name": "Ziaire Williams",
+      "keys": [
+        { "t": 4500, "b": [0.398, 0.305, 0.085, 0.31] },
+        { "t": 5000, "b": [0.458, 0.265, 0.085, 0.31] },
+        { "t": 5400, "b": [0.505, 0.245, 0.085, 0.31] },
+        { "t": 5800, "b": [0.556, 0.275, 0.085, 0.31] },
+        { "t": 6200, "b": [0.556, 0.365, 0.085, 0.31] },
+        { "t": 6600, "b": [0.544, 0.345, 0.085, 0.31] },
+        { "t": 7000, "b": [0.538, 0.365, 0.085, 0.31] }
+      ]
+    },
+    {
+      "id": "keon",
+      "team": "BKN",
+      "number": "45",
+      "name": "Keon Johnson",
+      "keys": [
+        { "t": 4500, "b": [0.230, 0.460, 0.060, 0.28] },
+        { "t": 5400, "b": [0.243, 0.502, 0.060, 0.28] },
+        { "t": 5800, "b": [0.275, 0.511, 0.060, 0.28] },
+        { "t": 6200, "b": [0.275, 0.511, 0.060, 0.28] },
+        { "t": 6600, "b": [0.281, 0.489, 0.060, 0.28] },
+        { "t": 7000, "b": [0.280, 0.460, 0.060, 0.28] }
+      ]
+    }
+  ],
+  "hoop": {
+    "keys": [
+      { "t": 4800, "b": [0.540, 0.175, 0.085, 0.13] },
+      { "t": 7200, "b": [0.540, 0.175, 0.085, 0.13] }
+    ]
+  },
+  "ball": {
+    "keys": [
+      { "t": 5000, "p": [0.490, 0.440] },
+      { "t": 5300, "p": [0.550, 0.300] },
+      { "t": 5500, "p": [0.585, 0.260] },
+      { "t": 5800, "p": [0.660, 0.520] },
+      { "t": 6100, "p": [0.680, 0.600] }
+    ]
+  }
+}

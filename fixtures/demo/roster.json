@@ -1,0 +1,27 @@
+{
+  "note": "Jersey color plus number identifies the acting player. Two players wear 8: black 8 Hardaway (DET) and white 8 Williams (BKN).",
+  "teams": {
+    "DET": {
+      "name": "Detroit Pistons",
+      "jerseyColor": "black",
+      "players": {
+        "0": "Jalen Duren",
+        "2": "Cade Cunningham",
+        "8": "Tim Hardaway Jr.",
+        "9": "Ausar Thompson",
+        "12": "Tobias Harris"
+      }
+    },
+    "BKN": {
+      "name": "Brooklyn Nets",
+      "jerseyColor": "white",
+      "players": {
+        "2": "Cameron Johnson",
+        "7": "Killian Hayes",
+        "8": "Ziaire Williams",
+        "33": "Nic Claxton",
+        "45": "Keon Johnson"
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "answers": [
+    {
+      "id": "dunk",
+      "primary": true,
+      "revealAtMs": 7200,
+      "revealOnClip": "7",
+      "match": ["dunk", "steal", "williams", "duren", "score", "lead", "happen", "who"],
+      "question": "What just happened?",
+      "text": "Ziaire Williams stole the ball from Jalen Duren and dunked it. Keon Johnson assisted. The Nets lead 2-0.",
+      "citations": [
+        { "kind": "play", "refId": "40170542711", "label": "1st 11:21 - Duren lost ball, Williams steals", "clipId": "7", "seekMs": 2800 },
+        { "kind": "play", "refId": "40170542713", "label": "1st 11:16 - Williams 1-foot dunk (Keon Johnson assists)", "clipId": "7", "seekMs": 6000 },
+        { "kind": "clip", "refId": "7", "label": "Clip 7 - steal and dunk", "clipId": "7", "seekMs": 2400 }
+      ]
+    },
+    {
+      "id": "opening",
+      "primary": false,
+      "match": ["opening", "sequence", "possession", "three plays", "start", "summary", "recap"],
+      "question": "Walk me through the opening.",
+      "text": "Three plays to open the game. Tim Hardaway Jr. missed a three and Keon Johnson rebounded. Keon Johnson missed a layup and Jalen Duren rebounded. Then Duren lost the ball, Ziaire Williams stole it and dunked, assisted by Keon Johnson. The Nets lead 2-0.",
+      "citations": [
+        { "kind": "play", "refId": "4017054277", "label": "1st 11:44 - Hardaway misses 3", "clipId": "2", "seekMs": 7500 },
+        { "kind": "play", "refId": "4017054278", "label": "1st 11:42 - Keon Johnson rebound", "clipId": "2", "seekMs": 8600 },
+        { "kind": "play", "refId": "4017054279", "label": "1st 11:24 - Keon Johnson misses layup", "clipId": "4", "seekMs": 6600 },
+        { "kind": "play", "refId": "40170542710", "label": "1st 11:23 - Duren rebound", "clipId": "4", "seekMs": 7800 },
+        { "kind": "play", "refId": "40170542711", "label": "1st 11:21 - Williams steal", "clipId": "7", "seekMs": 2800 },
+        { "kind": "play", "refId": "40170542713", "label": "1st 11:16 - Williams dunk", "clipId": "7", "seekMs": 6000 }
+      ]
+    }
+  ],
+  "fallback": {
+    "text": "I only know this one Nets-Pistons possession. Ask about the steal, the dunk, or the full opening sequence.",
+    "citations": []
+  }
+}

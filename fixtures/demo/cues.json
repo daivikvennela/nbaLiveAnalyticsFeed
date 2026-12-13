@@ -1,0 +1,15 @@
+{
+  "2": [
+    { "startMs": 7200, "endMs": 8400, "kind": "MISS", "label": "MISS 3", "player": "Tim Hardaway Jr.", "playId": "4017054277" },
+    { "startMs": 8400, "endMs": 9260, "kind": "REBOUND", "label": "REBOUND", "player": "Keon Johnson", "playId": "4017054278" }
+  ],
+  "4": [
+    { "startMs": 6200, "endMs": 7600, "kind": "MISS", "label": "MISS", "player": "Keon Johnson", "playId": "4017054279" },
+    { "startMs": 7600, "endMs": 8580, "kind": "REBOUND", "label": "REBOUND", "player": "Jalen Duren", "playId": "40170542710" }
+  ],
+  "7": [
+    { "startMs": 2400, "endMs": 4200, "kind": "STEAL", "label": "STEAL", "player": "Ziaire Williams", "playId": "40170542711" },
+    { "startMs": 5600, "endMs": 8400, "kind": "DUNK", "label": "DUNK", "player": "Ziaire Williams", "playId": "40170542713" },
+    { "startMs": 5600, "endMs": 8400, "kind": "ASSIST", "label": "ASSIST", "player": "Keon Johnson", "playId": "40170542713", "secondary": true }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "eventId": "401705427",
+  "nbaGameId": "0022400861",
+  "name": "Brooklyn Nets at Detroit Pistons",
+  "date": "2025-03-01",
+  "venue": "Little Caesars Arena",
+  "source": "ESPN site API summary (unofficial)",
+  "teams": {
+    "home": { "abbrev": "DET", "name": "Detroit Pistons", "score": 115, "color": "1d428a" },
+    "away": { "abbrev": "BKN", "name": "Brooklyn Nets", "score": 94, "color": "000000" }
+  },
+  "plays": [
+    { "id": "4017054277", "period": 1, "clock": "11:44", "text": "Tim Hardaway Jr. misses 25-foot three point jumper", "scoring": false, "away": 0, "home": 0, "x": 8, "y": 19 },
+    { "id": "4017054278", "period": 1, "clock": "11:42", "text": "Keon Johnson defensive rebound", "scoring": false, "away": 0, "home": 0, "x": 8, "y": 19 },
+    { "id": "4017054279", "period": 1, "clock": "11:24", "text": "Keon Johnson misses driving layup", "scoring": false, "away": 0, "home": 0, "x": 22, "y": 3 },
+    { "id": "40170542710", "period": 1, "clock": "11:23", "text": "Jalen Duren defensive rebound", "scoring": false, "away": 0, "home": 0, "x": 22, "y": 3 },
+    { "id": "40170542711", "period": 1, "clock": "11:21", "text": "Jalen Duren lost ball turnover (Ziaire Williams steals)", "scoring": false, "away": 0, "home": 0, "x": 26, "y": 36 },
+    { "id": "40170542713", "period": 1, "clock": "11:16", "text": "Ziaire Williams makes 1-foot dunk (Keon Johnson assists)", "scoring": true, "scoreValue": 2, "away": 2, "home": 0, "x": 26, "y": 2 }
+  ]
+}

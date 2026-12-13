@@ -1,0 +1,56 @@
+{
+  "game": {
+    "espnEventId": "401705427",
+    "nbaGameId": "0022400861",
+    "name": "Brooklyn Nets at Detroit Pistons",
+    "date": "2025-03-01",
+    "venue": "Little Caesars Arena",
+    "final": { "home": "DET", "homeScore": 115, "away": "BKN", "awayScore": 94 }
+  },
+  "posterMs": 6000,
+  "posterClip": "7",
+  "clips": [
+    {
+      "id": "2",
+      "src": "/clips/2.mp4",
+      "durationMs": 9260,
+      "trimStartMs": 1000,
+      "title": "1st 11:44",
+      "labels": [
+        { "player": "8", "color": "black", "action": "3PT Shot", "result": false },
+        { "player": "45", "color": "white", "action": "Rebound" }
+      ]
+    },
+    {
+      "id": "4",
+      "src": "/clips/4.mp4",
+      "durationMs": 8580,
+      "trimStartMs": 0,
+      "title": "1st 11:24",
+      "labels": [
+        { "player": "45", "color": "white", "action": "2PT Shot", "result": false },
+        { "player": "0", "color": "black", "action": "Rebound" }
+      ]
+    },
+    {
+      "id": "7",
+      "src": "/clips/7.mp4",
+      "durationMs": 9660,
+      "trimStartMs": 0,
+      "title": "1st 11:21",
+      "labels": [
+        { "player": "0", "color": "black", "action": "Turnover" },
+        { "player": "8", "color": "white", "action": "Steal" },
+        { "player": "8", "color": "white", "action": "2PT Shot", "result": true, "assisted": true, "other_player": "45" }
+      ]
+    }
+  ],
+  "playIds": [
+    "4017054277",
+    "4017054278",
+    "4017054279",
+    "40170542710",
+    "40170542711",
+    "40170542713"
+  ]
+}

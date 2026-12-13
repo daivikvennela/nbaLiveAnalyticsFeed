@@ -1,0 +1,10 @@
+node_modules
+dist
+.wrangler
+.dev.vars
+.env
+*.local
+public/clips/*.mp4
+cv/.venv
+*.log
+.DS_Store

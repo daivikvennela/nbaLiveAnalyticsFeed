@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-13",
+  "source": "ESPN site API scoreboard (unofficial), captured fallback board",
+  "games": [
+    { "id": "401910098", "short": "BOS @ BKN", "state": "in", "status": "4th Quarter", "clock": "9:46", "away": { "abbrev": "BOS", "score": 97 }, "home": { "abbrev": "BKN", "score": 79 } },
+    { "id": "401910099", "short": "TOR @ OKC", "state": "in", "status": "3rd Quarter", "clock": "7:32", "away": { "abbrev": "TOR", "score": 65 }, "home": { "abbrev": "OKC", "score": 70 } },
+    { "id": "401910100", "short": "DET @ IND", "state": "pre", "status": "5:00 PM EST", "clock": "", "away": { "abbrev": "DET", "score": 0 }, "home": { "abbrev": "IND", "score": 0 } },
+    { "id": "401910101", "short": "HOU @ CHI", "state": "pre", "status": "6:00 PM EST", "clock": "", "away": { "abbrev": "HOU", "score": 0 }, "home": { "abbrev": "CHI", "score": 0 } },
+    { "id": "401910102", "short": "LAC @ SA", "state": "pre", "status": "7:00 PM EST", "clock": "", "away": { "abbrev": "LAC", "score": 0 }, "home": { "abbrev": "SA", "score": 0 } },
+    { "id": "401910103", "short": "NO @ SAC", "state": "pre", "status": "9:00 PM EST", "clock": "", "away": { "abbrev": "NO", "score": 0 }, "home": { "abbrev": "SAC", "score": 0 } }
+  ]
+}
