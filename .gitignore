@@ -6,5 +6,7 @@ dist
 *.local
 public/clips/*.mp4
 cv/.venv
+cv/weights/*.pt
+cv/weights/*.onnx
 *.log
 .DS_Store

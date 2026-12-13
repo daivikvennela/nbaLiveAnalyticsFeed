@@ -79,19 +79,27 @@ export interface BallPoint {
 
 export interface PlayerTrack {
   id: string;
-  team: string;
-  number: string;
-  name: string;
+  team?: string;
+  number?: string;
+  name?: string;
   keys: Box[];
 }
 
 export interface Detections {
   clipId: string;
   space: string;
+  source?: string;
   window: { startMs: number; endMs: number };
   players: PlayerTrack[];
   hoop: { keys: Box[] };
   ball: { keys: BallPoint[] };
+}
+
+/** Pack written by cv/analyze.py — one track set per reel clip. */
+export interface DetectionsPack {
+  note?: string;
+  model?: string;
+  clips: Record<string, Detections>;
 }
 
 export interface ScoreboardGame {

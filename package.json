@@ -8,6 +8,7 @@
     "build": "wrangler types && tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.app.json --noEmit && vite build",
     "preview": "npm run build && vite preview",
     "setup": "node scripts/setup.mjs",
+    "analyze": "cv/.venv/bin/python cv/analyze.py",
     "typecheck": "wrangler types && tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.app.json --noEmit",
     "cf-typegen": "wrangler types"
   },

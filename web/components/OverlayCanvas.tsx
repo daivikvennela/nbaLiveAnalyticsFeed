@@ -1,20 +1,22 @@
 import { useEffect, useRef } from "react";
-import type { Box, Detections } from "../lib/types";
+import type { Box, BallPoint, Detections } from "../lib/types";
 
 const ORANGE = "#f6821f";
+const MAX_GAP_MS = 420;
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
-/** Interpolate a normalized [x,y,w,h] box at time t, or null if outside the track. */
+/** Interpolate a normalized [x,y,w,h] box at time t, or null outside the track / across long gaps. */
 function boxAt(keys: Box[], t: number): [number, number, number, number] | null {
   if (keys.length === 0) return null;
-  if (t < keys[0].t || t > keys[keys.length - 1].t) return null;
+  if (t < keys[0].t - 40 || t > keys[keys.length - 1].t + 40) return null;
   for (let i = 0; i < keys.length - 1; i++) {
     const k0 = keys[i];
     const k1 = keys[i + 1];
     if (t >= k0.t && t <= k1.t) {
+      if (k1.t - k0.t > MAX_GAP_MS) return null;
       const f = k1.t === k0.t ? 0 : (t - k0.t) / (k1.t - k0.t);
       return [
         lerp(k0.b[0], k1.b[0], f),
@@ -24,7 +26,26 @@ function boxAt(keys: Box[], t: number): [number, number, number, number] | null 
       ];
     }
   }
-  return keys[keys.length - 1].b;
+  const last = keys[keys.length - 1];
+  if (Math.abs(t - last.t) <= 80) return last.b;
+  return null;
+}
+
+function pointAt(keys: BallPoint[], t: number): [number, number] | null {
+  if (keys.length === 0) return null;
+  if (t < keys[0].t - 40 || t > keys[keys.length - 1].t + 120) return null;
+  for (let i = 0; i < keys.length - 1; i++) {
+    const k0 = keys[i];
+    const k1 = keys[i + 1];
+    if (t >= k0.t && t <= k1.t) {
+      if (k1.t - k0.t > MAX_GAP_MS) return null;
+      const f = k1.t === k0.t ? 0 : (t - k0.t) / (k1.t - k0.t);
+      return [lerp(k0.p[0], k1.p[0], f), lerp(k0.p[1], k1.p[1], f)];
+    }
+  }
+  const last = keys[keys.length - 1];
+  if (Math.abs(t - last.t) <= 100) return last.p;
+  return null;
 }
 
 function drawBrackets(
@@ -35,9 +56,10 @@ function drawBrackets(
   h: number,
   len: number,
   width: number,
+  color = ORANGE,
 ) {
   ctx.lineWidth = width;
-  ctx.strokeStyle = ORANGE;
+  ctx.strokeStyle = color;
   ctx.lineCap = "round";
   const corners: Array<[number, number, number, number, number, number]> = [
     [x, y, x + len, y, x, y + len],
@@ -57,7 +79,7 @@ function drawBrackets(
 interface Props {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   clipId: string;
-  detections: Detections;
+  detections: Detections | null;
   enabled: boolean;
 }
 
@@ -85,15 +107,21 @@ export function OverlayCanvas({ videoRef, clipId, detections, enabled }: Props) 
       ctx.clearRect(0, 0, rect.width, rect.height);
 
       const t = video.currentTime * 1000;
-      const active = enabled && clipId === detections.clipId && t >= detections.window.startMs && t <= detections.window.endMs;
-      if (active) {
+      const active =
+        enabled &&
+        detections &&
+        detections.clipId === clipId &&
+        t >= detections.window.startMs &&
+        t <= detections.window.endMs;
+
+      if (active && detections) {
         const W = rect.width;
         const H = rect.height;
 
         const hoopBox = boxAt(detections.hoop.keys, t);
         if (hoopBox) {
-          ctx.globalAlpha = 0.9;
-          drawBrackets(ctx, hoopBox[0] * W, hoopBox[1] * H, hoopBox[2] * W, hoopBox[3] * H, 14, 2.5);
+          ctx.globalAlpha = 0.85;
+          drawBrackets(ctx, hoopBox[0] * W, hoopBox[1] * H, hoopBox[2] * W, hoopBox[3] * H, 12, 2, "rgba(246,130,31,0.85)");
           ctx.globalAlpha = 1;
         }
 
@@ -104,20 +132,20 @@ export function OverlayCanvas({ videoRef, clipId, detections, enabled }: Props) 
           const y = b[1] * H;
           const w = b[2] * W;
           const h = b[3] * H;
-          // Names stay in the callout chip, not on the boxes.
           ctx.globalAlpha = 0.95;
-          drawBrackets(ctx, x, y, w, h, Math.min(20, h * 0.22), 3);
+          drawBrackets(ctx, x, y, w, h, Math.min(18, h * 0.2), 2.6);
           ctx.globalAlpha = 1;
         }
 
-        // Ball trail: recent points up to t.
-        const pts = detections.ball.keys.filter((k) => k.t <= t + 60);
-        if (pts.length >= 2) {
-          for (let i = 1; i < pts.length; i++) {
-            const a = pts[i - 1];
-            const b = pts[i];
-            const age = (t - b.t) / 900;
-            const alpha = Math.max(0, 0.75 - age);
+        // Ball: short fading trail of recent samples plus the interpolated tip.
+        const trail = detections.ball.keys.filter((k) => k.t <= t + 40 && t - k.t < 700);
+        if (trail.length >= 2) {
+          for (let i = 1; i < trail.length; i++) {
+            const a = trail[i - 1];
+            const b = trail[i];
+            if (b.t - a.t > MAX_GAP_MS) continue;
+            const age = (t - b.t) / 700;
+            const alpha = Math.max(0, 0.7 - age);
             if (alpha <= 0) continue;
             ctx.strokeStyle = ORANGE;
             ctx.globalAlpha = alpha;
@@ -128,15 +156,15 @@ export function OverlayCanvas({ videoRef, clipId, detections, enabled }: Props) 
             ctx.lineTo(b.p[0] * W, b.p[1] * H);
             ctx.stroke();
           }
-          const last = pts[pts.length - 1];
-          if (t - last.t < 400) {
-            ctx.globalAlpha = 1;
-            ctx.fillStyle = ORANGE;
-            ctx.beginPath();
-            ctx.arc(last.p[0] * W, last.p[1] * H, 5, 0, Math.PI * 2);
-            ctx.fill();
-          }
           ctx.globalAlpha = 1;
+        }
+
+        const tip = pointAt(detections.ball.keys, t);
+        if (tip) {
+          ctx.fillStyle = ORANGE;
+          ctx.beginPath();
+          ctx.arc(tip[0] * W, tip[1] * H, 5, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
       raf = requestAnimationFrame(render);

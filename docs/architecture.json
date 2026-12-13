@@ -7,7 +7,7 @@
       "nodes": [
         { "id": "browser", "label": "React SPA", "status": "now", "detail": "Vite + React 19, Cloudflare orange UI" },
         { "id": "replay", "label": "Replay page", "status": "now", "detail": "Autoplays the 27.5s reel, callouts, fusion timeline, cited chat" },
-        { "id": "overlay", "label": "Overlay canvas", "status": "now", "detail": "Draws the directed player, rim, and ball track over the video" },
+        { "id": "overlay", "label": "Overlay canvas", "status": "now", "detail": "Draws YOLOv8n + ByteTrack player, rim, and ball tracks over the video" },
         { "id": "live", "label": "Live page", "status": "now", "detail": "Scoreboard and the opening plays from fixtures" },
         { "id": "arch", "label": "Architecture page", "status": "now", "detail": "This diagram" }
       ]
@@ -32,7 +32,7 @@
         { "id": "d1", "label": "D1", "status": "next", "detail": "games, plays, clips, detections, cues tables (migration committed)" },
         { "id": "ai", "label": "Workers AI - Llama 3.3", "status": "next", "detail": "@cf/meta/llama-3.3-70b-instruct-fp8-fast, tool calling with citations" },
         { "id": "espn", "label": "ESPN feed (unofficial)", "status": "next", "detail": "Live scoreboard and play-by-play refresh" },
-        { "id": "cv", "label": "E-BARD YOLOv8n (cv/analyze.py)", "status": "next", "detail": "Player, hoop, ball detection plus ByteTrack to replace the hand overlay" }
+        { "id": "cv", "label": "E-BARD YOLOv8n (cv/analyze.py)", "status": "now", "detail": "Player, hoop, ball detection plus ByteTrack; npm run setup writes the overlay JSON" }
       ]
     }
   ],
@@ -47,6 +47,6 @@
     { "from": "live", "to": "gameroom", "label": "game state", "status": "next" },
     { "from": "ingest", "to": "d1", "label": "seed", "status": "next" },
     { "from": "ingest", "to": "espn", "label": "refresh", "status": "next" },
-    { "from": "cv", "to": "fixtures", "label": "write detections", "status": "next" }
+    { "from": "cv", "to": "fixtures", "label": "write detections" }
   ]
 }

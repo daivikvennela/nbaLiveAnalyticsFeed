@@ -101,8 +101,18 @@ export default {
     const detMatch = pathname.match(/^\/api\/clips\/([^/]+)\/detections$/);
     if (detMatch) {
       const clipId = detMatch[1];
-      if (clipId === detections7.clipId) return json(detections7);
-      return json({ clipId, players: [], hoop: null, ball: null, note: "No directed overlay for this clip." });
+      const pack = detections7 as {
+        clips?: Record<string, unknown>;
+        clipId?: string;
+        players?: unknown;
+        hoop?: unknown;
+        ball?: unknown;
+        window?: unknown;
+        space?: string;
+      };
+      if (pack.clips?.[clipId]) return json(pack.clips[clipId]);
+      if (pack.clipId === clipId) return json(detections7);
+      return json({ clipId, players: [], hoop: { keys: [] }, ball: { keys: [] }, note: "No tracks for this clip yet." });
     }
 
     const clipMatch = pathname.match(/^\/api\/clips\/([^/]+)$/);

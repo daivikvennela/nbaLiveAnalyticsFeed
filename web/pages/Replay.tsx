@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { OverlayCanvas } from "../components/OverlayCanvas";
 import { FusionTimeline } from "../components/FusionTimeline";
 import { ChatPanel } from "../components/ChatPanel";
-import { cues, detections, reel, roster } from "../lib/data";
+import { cues, detectionsFor, reel, roster } from "../lib/data";
 import { useReel } from "../lib/useReel";
 
 function jerseyStyle(team: string): CSSProperties {
@@ -12,6 +12,7 @@ function jerseyStyle(team: string): CSSProperties {
 
 export function Replay() {
   const r = useReel(reel.clips);
+  const detections = detectionsFor(r.clip.id);
   const activeCues = (cues[r.clip.id] ?? []).filter((c) => r.clipMs >= c.startMs && r.clipMs <= c.endMs);
   const showTitle = r.clipMs - (r.clip.trimStartMs ?? 0) < 1300;
   const { final } = reel.game;

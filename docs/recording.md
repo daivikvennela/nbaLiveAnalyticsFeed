@@ -15,7 +15,7 @@ One take, desktop, browser zoom 100%, dark UI, window about 1280x800.
 2. Let `/replay` autoplay the reel. It plays three clips back to back:
    - Clip 2: Hardaway misses a three, Keon Johnson rebounds.
    - Clip 4: Keon Johnson misses a layup, Duren rebounds.
-   - Clip 7 (the hero): Williams steals and dunks. Boxes track Williams, Keon, the rim, and the ball.
+   - Clip 7 (the hero): Williams steals and dunks. YOLOv8n + ByteTrack boxes follow the players and the ball; the rim brackets appear near the dunk.
 3. The fusion timeline under the video fills a beat per play. The cited chat answer types itself in as the dunk lands.
 4. Hold on the Williams close-up at the end with the dunk chip still up.
 
