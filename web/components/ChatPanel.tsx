@@ -110,7 +110,6 @@ export function ChatPanel({ reelClipId, reelClipMs, onSeek }: Props) {
   return (
     <div className="panel chat">
       <div className="chat-head">
-        <div className="brand-mark">S</div>
         <div className="who">
           Scout
           <small>Grounded in this possession</small>
@@ -120,7 +119,7 @@ export function ChatPanel({ reelClipId, reelClipMs, onSeek }: Props) {
             Demo
           </button>
           <button className={!demo ? "on" : ""} onClick={() => setDemo(false)}>
-            Llama 3.3
+            Live model
           </button>
         </div>
       </div>

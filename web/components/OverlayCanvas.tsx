@@ -1,8 +1,14 @@
 import { useEffect, useRef } from "react";
-import type { Box, BallPoint, Cue, Detections } from "../lib/types";
+import type { Box, BallPoint, Cue, CueResult, Detections } from "../lib/types";
 import { BKN, DET, MAKE, MISS, ORANGE, cueResult, resultSymbol, tagLabel } from "../lib/hud";
 
 const MAX_GAP_MS = 420;
+
+interface StickyTag {
+  player: string;
+  number?: string;
+  team?: "BKN" | "DET";
+}
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
@@ -118,12 +124,12 @@ function drawTag(
   y: number,
   frameW: number,
   team: "BKN" | "DET" | null,
-  result: ReturnType<typeof cueResult>,
+  result: CueResult,
 ) {
   const accent = team === "BKN" ? BKN : team === "DET" ? DET : ORANGE;
   const padX = 8;
-  const h = 22;
-  ctx.font = "700 12px -apple-system, Segoe UI, Roboto, sans-serif";
+  const h = 20;
+  ctx.font = "600 11px 'IBM Plex Sans', -apple-system, Segoe UI, sans-serif";
   const symbol = resultSymbol(result);
   const label = symbol ? `${symbol}  ${text}` : text;
   const tw = ctx.measureText(label).width;
@@ -131,20 +137,20 @@ function drawTag(
   const ly = Math.max(4, y - h - 6);
   const lx = Math.max(4, Math.min(x, frameW - w - 4));
 
-  ctx.fillStyle = "rgba(8, 8, 12, 0.82)";
+  ctx.fillStyle = "rgba(8, 8, 12, 0.78)";
   ctx.beginPath();
-  ctx.roundRect(lx, ly, w, h, 6);
+  ctx.roundRect(lx, ly, w, h, 3);
   ctx.fill();
 
   ctx.fillStyle = accent;
-  ctx.fillRect(lx, ly, 3, h);
+  ctx.fillRect(lx, ly, 2, h);
 
   if (result === "make") ctx.fillStyle = MAKE;
   else if (result === "miss") ctx.fillStyle = MISS;
   else ctx.fillStyle = "#f5f5f7";
 
   ctx.textBaseline = "middle";
-  ctx.fillText(label, lx + padX + 2, ly + h / 2 + 0.5);
+  ctx.fillText(label, lx + padX + 1, ly + h / 2 + 0.5);
 }
 
 interface DrawnPlayer {
@@ -154,18 +160,55 @@ interface DrawnPlayer {
   area: number;
 }
 
+function scoreMatch(d: DrawnPlayer, want: "BKN" | "DET" | null, tipPt: [number, number] | null): number {
+  let score = d.area * 10;
+  if (want && d.team === want) score += 0.06;
+  if (want && d.team && d.team !== want) score -= 0.05;
+  if (tipPt) {
+    const cx = d.box[0] + d.box[2] / 2;
+    const cy = d.box[1] + d.box[3] / 2;
+    const dist = Math.hypot(cx - tipPt[0], cy - tipPt[1]);
+    score += Math.max(0, 0.1 - dist * 0.1);
+  }
+  return score;
+}
+
+function stickyFromCue(cue: Cue): StickyTag {
+  return {
+    player: cue.player,
+    number: cue.number,
+    team: cue.team === "BKN" || cue.team === "DET" ? cue.team : undefined,
+  };
+}
+
+function uniquePrimaryCues(cues: Cue[]): Cue[] {
+  const seen = new Set<string>();
+  const out: Cue[] = [];
+  for (const cue of cues) {
+    if (cue.secondary) continue;
+    const key = `${cue.team ?? ""}:${cue.number ?? ""}:${cue.player}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(cue);
+  }
+  return out;
+}
+
 interface Props {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   clipId: string;
   detections: Detections | null;
+  clipCues: Cue[];
   activeCues: Cue[];
   enabled: boolean;
 }
 
-export function OverlayCanvas({ videoRef, clipId, detections, activeCues, enabled }: Props) {
+export function OverlayCanvas({ videoRef, clipId, detections, clipCues, activeCues, enabled }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const probeRef = useRef<HTMLCanvasElement | null>(null);
   const teamCache = useRef<Map<string, "BKN" | "DET">>(new Map());
+  const stickyTags = useRef<Map<string, StickyTag>>(new Map());
+  const stickyClip = useRef<string>("");
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -189,6 +232,12 @@ export function OverlayCanvas({ videoRef, clipId, detections, activeCues, enable
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, rect.width, rect.height);
+
+      if (stickyClip.current !== clipId) {
+        stickyClip.current = clipId;
+        stickyTags.current.clear();
+        teamCache.current.clear();
+      }
 
       const t = video.currentTime * 1000;
       const active =
@@ -262,39 +311,84 @@ export function OverlayCanvas({ videoRef, clipId, detections, activeCues, enable
           ctx.fill();
         }
 
-        // Floating player tags for active cues — lock to best matching box.
         const tipPt = tip;
+        const claimedPlayers = new Set([...stickyTags.current.values()].map((s) => s.player));
+
+        // Lock identities from active cues first (strongest signal).
         for (const cue of activeCues) {
           if (cue.secondary) continue;
+          const already = [...stickyTags.current.entries()].find(([, s]) => s.player === cue.player);
+          if (already) continue;
           const want = cue.team === "BKN" || cue.team === "DET" ? cue.team : null;
           let best: DrawnPlayer | null = null;
           let bestScore = -1;
           for (const d of drawn) {
-            let score = d.area * 10;
-            if (want && d.team === want) score += 0.05;
-            if (want && d.team && d.team !== want) score -= 0.04;
-            if (tipPt) {
-              const cx = d.box[0] + d.box[2] / 2;
-              const cy = d.box[1] + d.box[3] / 2;
-              const dist = Math.hypot(cx - tipPt[0], cy - tipPt[1]);
-              score += Math.max(0, 0.08 - dist * 0.08);
-            }
+            if (stickyTags.current.has(d.id)) continue;
+            const score = scoreMatch(d, want, tipPt);
             if (score > bestScore) {
               bestScore = score;
               best = d;
             }
           }
-          if (!best) continue;
-          const x = best.box[0] * W;
-          const y = best.box[1] * H;
-          drawTag(ctx, tagLabel(cue), x, y, W, best.team, cueResult(cue));
+          if (best) {
+            stickyTags.current.set(best.id, stickyFromCue(cue));
+            claimedPlayers.add(cue.player);
+          }
+        }
+
+        // Soft lock remaining named players in this clip whenever their team box is free.
+        for (const cue of uniquePrimaryCues(clipCues)) {
+          if (claimedPlayers.has(cue.player)) continue;
+          const want = cue.team === "BKN" || cue.team === "DET" ? cue.team : null;
+          let best: DrawnPlayer | null = null;
+          let bestScore = -1;
+          for (const d of drawn) {
+            if (stickyTags.current.has(d.id)) continue;
+            // Soft lock prefers larger boxes and matching jersey color.
+            const score = scoreMatch(d, want, null);
+            if (want && d.team !== want) continue;
+            if (score > bestScore) {
+              bestScore = score;
+              best = d;
+            }
+          }
+          if (best && best.area > 0.012) {
+            stickyTags.current.set(best.id, stickyFromCue(cue));
+            claimedPlayers.add(cue.player);
+          }
+        }
+
+        // Active cue → result overlay on the sticky tag for that player.
+        const activeByPlayer = new Map<string, Cue>();
+        for (const cue of activeCues) {
+          if (cue.secondary) continue;
+          activeByPlayer.set(cue.player, cue);
+        }
+
+        // Always draw tags for locked tracks while they are on screen.
+        for (const d of drawn) {
+          const sticky = stickyTags.current.get(d.id);
+          if (!sticky) continue;
+          const activeCue = activeByPlayer.get(sticky.player);
+          const result = activeCue ? cueResult(activeCue) : null;
+          const labelCue: Cue = {
+            startMs: 0,
+            endMs: 0,
+            kind: activeCue?.kind ?? "",
+            label: sticky.player,
+            player: sticky.player,
+            playId: "",
+            number: sticky.number,
+            team: sticky.team,
+          };
+          drawTag(ctx, tagLabel(labelCue), d.box[0] * W, d.box[1] * H, W, d.team ?? sticky.team ?? null, result);
         }
       }
       raf = requestAnimationFrame(render);
     };
     raf = requestAnimationFrame(render);
     return () => cancelAnimationFrame(raf);
-  }, [videoRef, clipId, detections, activeCues, enabled]);
+  }, [videoRef, clipId, detections, clipCues, activeCues, enabled]);
 
   return <canvas ref={canvasRef} className="stage-canvas" />;
 }

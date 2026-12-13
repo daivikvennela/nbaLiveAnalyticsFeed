@@ -11,9 +11,12 @@ export function App() {
     <div className="app">
       <header className="header">
         <NavLink to="/" className="brand">
-          <span className="brand-mark">N</span>
-          <span>
-            NBA Scout <small>· Cloudflare</small>
+          <span className="brand-mark" aria-hidden>
+            ◆
+          </span>
+          <span className="brand-name">
+            NBA Scout
+            <small>built on Cloudflare</small>
           </span>
         </NavLink>
         <nav className="nav">
@@ -27,16 +30,6 @@ export function App() {
             Architecture
           </NavLink>
         </nav>
-        <div className="chips">
-          <span className="chip">
-            <span className="dot" />
-            Game ingested
-          </span>
-          <span className="chip muted">
-            <span className="dot" />
-            Llama 3.3
-          </span>
-        </div>
       </header>
       <main className="main">
         <Routes>

@@ -13,7 +13,8 @@ function jerseyStyle(team: string): CSSProperties {
 export function Replay() {
   const r = useReel(reel.clips);
   const detections = detectionsFor(r.clip.id);
-  const activeCues = (cues[r.clip.id] ?? []).filter((c) => r.clipMs >= c.startMs && r.clipMs <= c.endMs);
+  const clipCues = cues[r.clip.id] ?? [];
+  const activeCues = clipCues.filter((c) => r.clipMs >= c.startMs && r.clipMs <= c.endMs);
   const showTitle = r.clipMs - (r.clip.trimStartMs ?? 0) < 1300;
   const { final } = reel.game;
   const homeWin = final.homeScore > final.awayScore;
@@ -28,6 +29,7 @@ export function Replay() {
               videoRef={r.videoRef}
               clipId={r.clip.id}
               detections={detections}
+              clipCues={clipCues}
               activeCues={activeCues}
               enabled
             />
@@ -116,8 +118,8 @@ export function Replay() {
           </div>
         </div>
 
-        <div className="panel panel-pad" style={{ marginTop: 16 }}>
-          <h2 className="section-title">Fusion timeline · video beats to ESPN plays</h2>
+        <div className="panel panel-pad timeline-panel">
+          <h2 className="section-title">Possession timeline</h2>
           <FusionTimeline clips={reel.clips} cues={cues} index={r.index} clipMs={r.clipMs} onSeek={r.seekTo} />
         </div>
       </div>
