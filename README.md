@@ -94,3 +94,7 @@ Open [http://localhost:5173/replay](http://localhost:5173/replay)
 ## Attribution
 
 Possession clips and detector weights · **CC BY 4.0**
+
+## Prompt history
+
+Build prompts for this project: [`docs/prompt-history.md`](docs/prompt-history.md)
