@@ -338,45 +338,65 @@ def ffmpeg_bin() -> str:
 
 
 def write_mp4(frames: list[np.ndarray], path: Path, fps: float = 60.0):
+    """Single-pass H.264 encode via ffmpeg pipe — avoids lossy OpenCV mp4v round-trip."""
+    import subprocess
+
     if not frames:
         raise SystemExit("No frames to write")
     h, w = frames[0].shape[:2]
     path.parent.mkdir(parents=True, exist_ok=True)
-    raw = path.with_suffix(".raw.mp4")
-    writer = cv2.VideoWriter(str(raw), cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
-    if not writer.isOpened():
-        raise SystemExit("Failed to open VideoWriter")
-    for f in frames:
-        writer.write(f)
-    writer.release()
 
-    # Higher quality H.264 for README / GitHub.
-    import subprocess
-
+    # Native 60fps, high bitrate (CRF 14), full 1280 wide for smooth README playback.
+    target_w = 1280
+    target_h = int(round(h * (target_w / w) / 2) * 2)
     cmd = [
         ffmpeg_bin(),
         "-y",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "bgr24",
+        "-s",
+        f"{w}x{h}",
+        "-r",
+        str(fps),
         "-i",
-        str(raw),
+        "-",
+        "-an",
         "-vf",
-        "scale=1280:-2",
+        f"scale={target_w}:{target_h}:flags=lanczos",
         "-c:v",
         "libx264",
         "-preset",
-        "medium",
+        "slow",
         "-crf",
-        "18",
-        "-an",
+        "14",
+        "-profile:v",
+        "high",
+        "-pix_fmt",
+        "yuv420p",
         "-movflags",
         "+faststart",
         str(path),
     ]
-    subprocess.run(cmd, check=True, capture_output=True)
-    raw.unlink(missing_ok=True)
-    print(f"Wrote {path} ({path.stat().st_size / 1e6:.1f} MB, {len(frames)} frames @ {fps}fps)")
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    assert proc.stdin is not None
+    try:
+        for f in frames:
+            if f.shape[0] != h or f.shape[1] != w:
+                f = cv2.resize(f, (w, h))
+            proc.stdin.write(np.ascontiguousarray(f).tobytes())
+    finally:
+        proc.stdin.close()
+    err = proc.stderr.read() if proc.stderr else b""
+    code = proc.wait()
+    if code != 0:
+        raise SystemExit(err.decode("utf-8", errors="replace")[-2000:])
+    print(f"Wrote {path} ({path.stat().st_size / 1e6:.1f} MB, {len(frames)} frames @ {fps}fps, {target_w}x{target_h})")
 
 
-def write_gif_from_mp4(mp4: Path, path: Path, start_s: float, dur_s: float = 6.0):
+def write_gif_from_mp4(mp4: Path, path: Path, start_s: float, dur_s: float = 5.5):
+    """Smooth README preview — 24fps is the big lag fix vs the old 8–14fps GIFs."""
     import subprocess
 
     cmd = [
@@ -389,7 +409,7 @@ def write_gif_from_mp4(mp4: Path, path: Path, start_s: float, dur_s: float = 6.0
         "-i",
         str(mp4),
         "-vf",
-        "fps=14,scale=720:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=96[p];[s1][p]paletteuse=dither=sierra2_4a",
+        "fps=24,scale=720:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=96:stats_mode=diff[p];[s1][p]paletteuse=dither=sierra2_4a",
         str(path),
     ]
     subprocess.run(cmd, check=True, capture_output=True)
@@ -419,7 +439,7 @@ def main():
         print(f"  {len(frames)} frames @{out_fps:.0f}fps ({len(frames)/out_fps:.1f}s)")
 
     write_mp4(all_frames, OUT_MP4, fps=out_fps)
-    write_gif_from_mp4(OUT_MP4, OUT_GIF, start_s=dunk_start_s, dur_s=5.5)
+    write_gif_from_mp4(OUT_MP4, OUT_GIF, start_s=dunk_start_s, dur_s=5.0)
 
 
 if __name__ == "__main__":
