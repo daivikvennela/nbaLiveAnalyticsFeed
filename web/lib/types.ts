@@ -31,6 +31,8 @@ export interface Reel {
   playIds: string[];
 }
 
+export type CueResult = "make" | "miss" | null;
+
 export interface Cue {
   startMs: number;
   endMs: number;
@@ -38,6 +40,10 @@ export interface Cue {
   label: string;
   player: string;
   playId: string;
+  /** Green make / red miss mark in the HUD. Neutral events leave this null. */
+  result?: CueResult;
+  team?: string;
+  number?: string;
   secondary?: boolean;
 }
 

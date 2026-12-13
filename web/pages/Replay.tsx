@@ -24,7 +24,13 @@ export function Replay() {
         <div className="panel">
           <div className="stage">
             <video ref={r.videoRef} muted={r.muted} playsInline preload="auto" />
-            <OverlayCanvas videoRef={r.videoRef} clipId={r.clip.id} detections={detections} enabled />
+            <OverlayCanvas
+              videoRef={r.videoRef}
+              clipId={r.clip.id}
+              detections={detections}
+              activeCues={activeCues}
+              enabled
+            />
 
             <div className="stage-overlay">
               <div className="title-card" style={{ opacity: showTitle ? 1 : 0 }}>
@@ -33,12 +39,20 @@ export function Replay() {
               </div>
 
               <div className="callouts">
-                {activeCues.map((c, i) => (
-                  <div key={i} className={`callout ${c.secondary ? "secondary" : ""}`}>
-                    <span className="kind">{c.kind}</span>
-                    {c.player}
-                  </div>
-                ))}
+                {activeCues.map((c, i) => {
+                  const result = c.result ?? (c.kind === "MISS" ? "miss" : c.kind === "DUNK" ? "make" : null);
+                  return (
+                    <div
+                      key={i}
+                      className={`callout ${c.secondary ? "secondary" : ""} ${result === "make" ? "make" : ""} ${result === "miss" ? "miss" : ""}`}
+                    >
+                      {result === "make" && <span className="result-mark make" aria-label="make">✓</span>}
+                      {result === "miss" && <span className="result-mark miss" aria-label="miss">✕</span>}
+                      <span className="kind">{c.kind}</span>
+                      {c.player}
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
