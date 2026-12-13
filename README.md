@@ -1,17 +1,54 @@
-# NBA Live Analytics on Cloudflare
+# NBA Scout
 
-A Cloudflare scout for one Brooklyn Nets at Detroit Pistons possession. It plays the real footage, calls the steal and the dunk, and cites the ESPN play behind each call.
+**Live basketball, understood in real time.**
 
-![Ziaire Williams dunking at 1st 11:18, score still 0-0](docs/poster.jpg)
+Video in. Players tracked. Plays cited. Ask the scout what just happened.
 
-## Proof
+![Steal and dunk — Nets lead 2–0](docs/poster.jpg)
 
-- **27.5s CC BY 4.0 reel** — three labeled BARD clips, back to back, with callouts matched to six real ESPN plays
-- **Live player + ball tracks** — E-BARD YOLOv8n + ByteTrack boxes follow players and the ball through the possession
-- **Cited chat** — a one-glance answer whose citations seek the exact moment in the reel
-- **Worker you can run locally** — three commands, fixture-backed routes, Cloudflare orange UI
+---
 
-## Run locally
+## The problem
+
+Broadcasts show the game. Analytics dumps show the spreadsheet. Nobody sits in the middle with a product that *watches* the possession and can answer for it.
+
+Coaches, media, and fans still scrub tape by hand. Stats arrive late. Computer vision demos rarely ground themselves in the official play-by-play.
+
+## The product
+
+One possession. One screen. Everything connected.
+
+| | |
+| --- | --- |
+| **See** | 27.5s of real NBA tape with live player + ball tracks |
+| **Know** | Callouts locked to six ESPN plays |
+| **Ask** | Chat that answers with citations you can click back into the clip |
+
+Hero moment: Ziaire Williams steals from Jalen Duren and dunks. The scout says it as it happens. Citations seek the exact frame.
+
+## Why now
+
+Edge CV is good enough on broadcast angles. Workers put inference, state, and a chat agent next to the feed. Licensed open datasets (BARD / E-BARD) make a reproducible demo possible without a rights deal.
+
+## How it works
+
+```mermaid
+flowchart LR
+  Clip[BARD clip] --> YOLO[E-BARD YOLOv8n]
+  YOLO --> Track[ByteTrack]
+  ESPN[ESPN plays] --> Fusion[Fusion timeline]
+  Track --> UI[Replay UI]
+  Fusion --> UI
+  UI --> Chat[Cited scout]
+```
+
+1. Track players and the ball with a basketball-tuned detector.
+2. Fuse the track to ESPN play-by-play for the same possession.
+3. Answer only from evidence. Citations seek the reel.
+
+Built on **Cloudflare Workers** — static app, Durable Object skeletons for live rooms and chat, D1-ready schema, Workers AI path for Llama 3.3.
+
+## Try it
 
 ```bash
 npm install
@@ -19,43 +56,26 @@ npm run setup
 npm run dev
 ```
 
-Then open [http://localhost:5173/replay](http://localhost:5173/replay). Record in **Demo** mode. See [docs/recording.md](docs/recording.md).
+Open [http://localhost:5173/replay](http://localhost:5173/replay) · Demo mode · [Recording notes](docs/recording.md)
 
-Needs Node 22+ and Python 3.11+ (`npm run setup` creates `cv/.venv`, downloads E-BARD weights, and tracks the clips). Wrangler login is optional for the local demo. Docker is not required.
+Node 22+ · Python 3.11+ · no Docker
 
-## The plot
+## Traction of the demo
 
-Nets at Pistons, March 1, 2025, Little Caesars Arena. ESPN event `401705427`. The opening possession:
+Nets at Pistons · Mar 1, 2025 · Little Caesars Arena
 
-1. Tim Hardaway Jr. misses a three. Keon Johnson rebounds.
-2. Keon Johnson misses a layup. Jalen Duren rebounds.
-3. Jalen Duren loses the ball. Ziaire Williams steals it and dunks, assisted by Keon Johnson. Nets lead 2–0.
+Hardaway miss → Keon rebound → Keon miss → Duren rebound → Williams steal → Williams dunk (Keon assist) · **2–0**
 
-Detroit wears black. Brooklyn wears white. Two players wear number 8 — black 8 is Hardaway, white 8 is Williams — so every name comes from color plus number.
+Three CC BY 4.0 clips. Six real plays. One architecture page: [/architecture](http://localhost:5173/architecture).
 
-```mermaid
-flowchart LR
-  clip2["Clip 2 · miss and rebound"] --> clip4["Clip 4 · miss and rebound"]
-  clip4 --> clip7["Clip 7 · steal and dunk"]
-```
+## Roadmap
 
-Open [/architecture](http://localhost:5173/architecture) for the clickable Now / Next diagram.
-
-## Room to grow
-
-This MVP is the directed reel on fixture-backed Worker routes, with E-BARD player and ball tracks on the video. The rest of the design is already in the repo as compiling skeletons:
-
-| Skeleton | What it is for |
+| Now | Next |
 | --- | --- |
-| [`src/durable/game-room.ts`](src/durable/game-room.ts) + [`src/workflows/espn-ingest.ts`](src/workflows/espn-ingest.ts) | Hold per-game state and, once Workflows is bound, seed D1 then refresh ESPN |
-| [`src/agents/scout.ts`](src/agents/scout.ts) | Answer with Llama 3.3 on Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) once an AI binding is added; citations stay code-checked |
-| [`migrations/0001_init.sql`](migrations/0001_init.sql) | Move fixtures into D1 (`games`, `plays`, `clips`, `detections`, `cues`) |
-| Jersey OCR / team color clustering | Attribute tracks to roster numbers instead of anonymous player boxes |
+| Directed reel + CV tracks + cited chat | Live ESPN rooms via `GameRoom` + ingest Workflow |
+| Fixture-backed Worker | Llama 3.3 tool-calling scout on Workers AI |
+| Local three-command setup | Jersey / team ID on tracks · D1-backed memory |
 
-The Live model toggle and the Architecture page both point at these pieces. Wire a binding when it is quick. A slow piece stays a skeleton instead of blocking the recording.
+## Method & license
 
-## Method
-
-ESPN JSON is unofficial. Action names come from BARD labels plus ESPN plays. Player and ball boxes come from the E-BARD YOLOv8n detector with ByteTrack (`npm run setup` / `npm run analyze`); referees and weak/crowd boxes are filtered, and graphic/close-up ranges hide overlays.
-
-Clips and the E-BARD detector family are CC BY 4.0. Cite Giudici, Maurino, and Zuccolotto, *BARD* / *E-BARD*, 2026.
+Unofficial ESPN JSON. Actions from BARD labels + ESPN. Boxes from E-BARD YOLOv8n + ByteTrack. Clips and models: **CC BY 4.0** — Giudici, Maurino, Zuccolotto, *BARD* / *E-BARD*, 2026.
