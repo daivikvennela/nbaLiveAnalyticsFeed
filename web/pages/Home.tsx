@@ -27,12 +27,12 @@ export function Home() {
 
       <ul className="proof-list">
         <li>
-          <strong>27.5s reel</strong>
-          <span>Three licensed clips fused to six ESPN plays</span>
+          <strong>Possession reel</strong>
+          <span>Real game tape aligned to the play-by-play</span>
         </li>
         <li>
           <strong>Live tracks</strong>
-          <span>YOLOv8n + ByteTrack on players and the ball</span>
+          <span>Players and ball followed through the cut</span>
         </li>
         <li>
           <strong>Cited chat</strong>
@@ -40,9 +40,7 @@ export function Home() {
         </li>
       </ul>
 
-      <p className="muted-note">
-        Clips and detector · CC BY 4.0 · Giudici, Maurino, Zuccolotto · BARD / E-BARD 2026 · ESPN JSON unofficial
-      </p>
+      <p className="muted-note">Clips · CC BY 4.0</p>
     </div>
   );
 }

@@ -1,6 +1,19 @@
 import { useEffect, useRef } from "react";
 import type { Box, BallPoint, Cue, CueResult, Detections } from "../lib/types";
-import { BKN, DET, MAKE, MISS, ORANGE, cueResult, resultSymbol, tagLabel } from "../lib/hud";
+import {
+  BKN,
+  BKN_EDGE,
+  DET,
+  DET_EDGE,
+  MAKE,
+  MISS,
+  ORANGE,
+  cueResult,
+  resultSymbol,
+  tagLabel,
+  teamAccent,
+  type TeamId,
+} from "../lib/hud";
 
 const MAX_GAP_MS = 420;
 
@@ -53,6 +66,34 @@ function pointAt(keys: BallPoint[], t: number): [number, number] | null {
   return null;
 }
 
+function strokeCorner(
+  ctx: CanvasRenderingContext2D,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  cx: number,
+  cy: number,
+  c0: string,
+  c1: string,
+  width: number,
+) {
+  const g = ctx.createLinearGradient(bx, by, cx, cy);
+  g.addColorStop(0, c0);
+  g.addColorStop(0.45, c1);
+  g.addColorStop(1, c0);
+  ctx.lineWidth = width;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(bx, by);
+  ctx.lineTo(ax, ay);
+  ctx.lineTo(cx, cy);
+  ctx.stroke();
+}
+
+/** Team-colored corner brackets: white→silver for BKN, black→red for DET. */
 function drawBrackets(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -61,23 +102,22 @@ function drawBrackets(
   h: number,
   len: number,
   width: number,
-  color: string,
+  team: TeamId | null,
 ) {
-  ctx.lineWidth = width;
-  ctx.strokeStyle = color;
-  ctx.lineCap = "round";
+  const c0 = team === "BKN" ? BKN : team === "DET" ? DET_EDGE : ORANGE;
+  const c1 = team === "BKN" ? BKN_EDGE : team === "DET" ? DET : "rgba(246,130,31,0.55)";
   const corners: Array<[number, number, number, number, number, number]> = [
     [x, y, x + len, y, x, y + len],
     [x + w, y, x + w - len, y, x + w, y + len],
     [x, y + h, x + len, y + h, x, y + h - len],
     [x + w, y + h, x + w - len, y + h, x + w, y + h - len],
   ];
+  // Soft outer fade, then crisp inner stroke.
   for (const [ax, ay, bx, by, cx, cy] of corners) {
-    ctx.beginPath();
-    ctx.moveTo(bx, by);
-    ctx.lineTo(ax, ay);
-    ctx.lineTo(cx, cy);
-    ctx.stroke();
+    strokeCorner(ctx, ax, ay, bx, by, cx, cy, c0, c1, width + 2.2);
+    ctx.globalAlpha = 0.55;
+    strokeCorner(ctx, ax, ay, bx, by, cx, cy, c1, c0, width * 0.55);
+    ctx.globalAlpha = 1;
   }
 }
 
@@ -126,7 +166,7 @@ function drawTag(
   team: "BKN" | "DET" | null,
   result: CueResult,
 ) {
-  const accent = team === "BKN" ? BKN : team === "DET" ? DET : ORANGE;
+  const accent = teamAccent(team);
   const padX = 8;
   const h = 20;
   ctx.font = "600 11px 'IBM Plex Sans', -apple-system, Segoe UI, sans-serif";
@@ -255,7 +295,7 @@ export function OverlayCanvas({ videoRef, clipId, detections, clipCues, activeCu
         const hoopBox = boxAt(detections.hoop.keys, t);
         if (hoopBox) {
           ctx.globalAlpha = 0.85;
-          drawBrackets(ctx, hoopBox[0] * W, hoopBox[1] * H, hoopBox[2] * W, hoopBox[3] * H, 12, 2, "rgba(246,130,31,0.85)");
+          drawBrackets(ctx, hoopBox[0] * W, hoopBox[1] * H, hoopBox[2] * W, hoopBox[3] * H, 12, 2, null);
           ctx.globalAlpha = 1;
         }
 
@@ -271,13 +311,12 @@ export function OverlayCanvas({ videoRef, clipId, detections, clipCues, activeCu
               teamCache.current.set(p.id, sampled);
             }
           }
-          const color = team === "BKN" ? BKN : team === "DET" ? DET : ORANGE;
           const x = b[0] * W;
           const y = b[1] * H;
           const w = b[2] * W;
           const h = b[3] * H;
           ctx.globalAlpha = 0.95;
-          drawBrackets(ctx, x, y, w, h, Math.min(18, h * 0.2), 2.6, color);
+          drawBrackets(ctx, x, y, w, h, Math.min(18, h * 0.2), 2.6, team);
           ctx.globalAlpha = 1;
           drawn.push({ id: p.id, box: b, team, area: b[2] * b[3] });
         }

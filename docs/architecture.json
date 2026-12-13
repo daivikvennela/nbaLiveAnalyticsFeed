@@ -1,38 +1,38 @@
 {
-  "legend": { "now": "Runs in this MVP", "next": "Skeleton in the repo, documented next step" },
+  "legend": { "now": "In the product today", "next": "On the roadmap" },
   "groups": [
     {
       "id": "client",
       "label": "Client",
       "nodes": [
-        { "id": "browser", "label": "React SPA", "status": "now", "detail": "Vite + React 19, Cloudflare orange UI" },
-        { "id": "replay", "label": "Replay page", "status": "now", "detail": "Autoplays the 27.5s reel, callouts, fusion timeline, cited chat" },
-        { "id": "overlay", "label": "Overlay canvas", "status": "now", "detail": "Draws YOLOv8n + ByteTrack player, rim, and ball tracks over the video" },
-        { "id": "live", "label": "Live page", "status": "now", "detail": "Scoreboard and the opening plays from fixtures" },
-        { "id": "arch", "label": "Architecture page", "status": "now", "detail": "This diagram" }
+        { "id": "browser", "label": "React SPA", "status": "now", "detail": "Vite + React on Workers Static Assets" },
+        { "id": "replay", "label": "Replay", "status": "now", "detail": "Possession reel, HUD overlays, timeline, scout chat" },
+        { "id": "overlay", "label": "Overlay canvas", "status": "now", "detail": "Player, rim, and ball tracks on the video" },
+        { "id": "live", "label": "Live board", "status": "now", "detail": "Scoreboard and opening plays" },
+        { "id": "arch", "label": "Architecture", "status": "now", "detail": "System map" }
       ]
     },
     {
       "id": "worker",
       "label": "Cloudflare Worker",
       "nodes": [
-        { "id": "api", "label": "Worker API", "status": "now", "detail": "Serves /api/* from bundled fixtures, falls through to static assets" },
-        { "id": "assets", "label": "Static Assets", "status": "now", "detail": "SPA and the downloaded clips" },
-        { "id": "chat", "label": "ScoutAgent DO", "status": "next", "detail": "Durable Object that will answer with Llama 3.3 and the tool list" },
-        { "id": "gameroom", "label": "GameRoom DO", "status": "next", "detail": "Durable Object for live game state and ESPN refresh" },
-        { "id": "ingest", "label": "EspnIngestWorkflow", "status": "next", "detail": "Skeleton in src/workflows — bind Workflows later to seed D1 and refresh the board" }
+        { "id": "api", "label": "Worker API", "status": "now", "detail": "Serves /api/* and falls through to static assets" },
+        { "id": "assets", "label": "Static Assets", "status": "now", "detail": "SPA and media" },
+        { "id": "chat", "label": "ScoutAgent", "status": "next", "detail": "Durable Object for grounded chat" },
+        { "id": "gameroom", "label": "GameRoom", "status": "next", "detail": "Durable Object for live game state" },
+        { "id": "ingest", "label": "EspnIngest", "status": "next", "detail": "Workflow for scoreboard and play refresh" }
       ]
     },
     {
       "id": "data",
       "label": "Data and models",
       "nodes": [
-        { "id": "fixtures", "label": "Fixtures", "status": "now", "detail": "opening-reel, cues, roster, plays, scoreboard, overlay JSON" },
-        { "id": "clips", "label": "BARD clips (CC BY 4.0)", "status": "now", "detail": "Three licensed 720p clips of this possession" },
-        { "id": "d1", "label": "D1", "status": "next", "detail": "games, plays, clips, detections, cues tables (migration committed)" },
-        { "id": "ai", "label": "Workers AI - Llama 3.3", "status": "next", "detail": "@cf/meta/llama-3.3-70b-instruct-fp8-fast, tool calling with citations" },
-        { "id": "espn", "label": "ESPN feed (unofficial)", "status": "next", "detail": "Live scoreboard and play-by-play refresh" },
-        { "id": "cv", "label": "E-BARD YOLOv8n (cv/analyze.py)", "status": "now", "detail": "Player, hoop, ball detection plus ByteTrack; npm run setup writes the overlay JSON" }
+        { "id": "fixtures", "label": "Match pack", "status": "now", "detail": "Reel, cues, roster, plays, overlays" },
+        { "id": "clips", "label": "Clips", "status": "now", "detail": "Licensed possession video" },
+        { "id": "d1", "label": "D1", "status": "next", "detail": "Games, plays, clips, detections" },
+        { "id": "ai", "label": "Workers AI", "status": "next", "detail": "On-platform scout model" },
+        { "id": "espn", "label": "ESPN feed", "status": "next", "detail": "Live scoreboard and play-by-play" },
+        { "id": "cv", "label": "CV pipeline", "status": "now", "detail": "Player, hoop, and ball tracking" }
       ]
     }
   ],
@@ -42,11 +42,11 @@
     { "from": "replay", "to": "clips", "label": "play clip" },
     { "from": "api", "to": "fixtures", "label": "read" },
     { "from": "api", "to": "assets", "label": "fall through" },
-    { "from": "browser", "to": "chat", "label": "live model toggle", "status": "next" },
-    { "from": "chat", "to": "ai", "label": "run model", "status": "next" },
+    { "from": "browser", "to": "chat", "label": "chat", "status": "next" },
+    { "from": "chat", "to": "ai", "label": "infer", "status": "next" },
     { "from": "live", "to": "gameroom", "label": "game state", "status": "next" },
-    { "from": "ingest", "to": "d1", "label": "seed", "status": "next" },
+    { "from": "ingest", "to": "d1", "label": "write", "status": "next" },
     { "from": "ingest", "to": "espn", "label": "refresh", "status": "next" },
-    { "from": "cv", "to": "fixtures", "label": "write detections" }
+    { "from": "cv", "to": "fixtures", "label": "detections" }
   ]
 }

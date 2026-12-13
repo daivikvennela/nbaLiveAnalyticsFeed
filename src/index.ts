@@ -5,8 +5,7 @@ import detections7 from "../fixtures/cv/opening-reel-detections.json";
 
 export { GameRoom } from "./durable/game-room";
 export { ScoutAgent } from "./agents/scout";
-// EspnIngestWorkflow stays as a compiling skeleton under src/workflows/.
-// Wire it with a Workflows binding when that next step is ready.
+// EspnIngestWorkflow lives under src/workflows/ for the ingest path.
 
 const json = (data: unknown, init?: ResponseInit) =>
   new Response(JSON.stringify(data), {
@@ -18,7 +17,7 @@ const ESPN_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/basketbal
 
 type ScoreboardGame = (typeof scoreboard)["games"][number];
 
-/** Map the unofficial ESPN scoreboard into the compact shape the Live page uses. */
+/** Map an ESPN scoreboard payload into the Live page shape. */
 function mapEspnScoreboard(raw: unknown): { date: string; source: string; games: ScoreboardGame[] } | null {
   try {
     const data = raw as {

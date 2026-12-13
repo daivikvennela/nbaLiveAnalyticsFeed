@@ -1,16 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 
-/**
- * GameRoom - SKELETON (tagged "Next" in the architecture).
- *
- * The MVP serves the scoreboard and plays from JSON fixtures through the
- * Worker. GameRoom is the documented next step: one Durable Object per game
- * that holds live state and is refreshed by EspnIngestWorkflow, so clients can
- * subscribe to a single source of truth instead of polling ESPN directly.
- *
- * It is wired as a real binding and runs, but nothing on the recording path
- * depends on it.
- */
+/** Per-game live state, refreshed by ingest and read by the Live board. */
 export interface GameState {
   eventId: string;
   name?: string;

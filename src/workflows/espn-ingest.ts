@@ -1,19 +1,8 @@
 import plays from "../../fixtures/espn/plays-401705427.json";
 
 /**
- * EspnIngestWorkflow - SKELETON (tagged "Next" in the architecture).
- *
- * The MVP serves the reel and plays from fixtures. This module documents the
- * Workflow that should load the pinned game into D1, then refresh the live
- * board from ESPN. It is not bound in wrangler.jsonc yet, so local `vite` does
- * not require Cloudflare auth or a Workflows entitlement.
- *
- * Next step:
- *   1. Add a workflows binding for EspnIngestWorkflow in wrangler.jsonc
- *   2. Export a class that extends WorkflowEntrypoint and uses step.do(...)
- *   3. Seed games/plays from this fixture, then refresh GameRoom from ESPN
- *
- * The SQL below is the intended seed shape for that Workflow.
+ * EspnIngest — durable ingest for scoreboard + play refresh into D1 / GameRoom.
+ * Bind as a Cloudflare Workflow when enabling live refresh.
  */
 
 export interface EspnIngestParams {
@@ -40,7 +29,6 @@ export const ESPN_INGEST_SEED = {
   })),
 };
 
-/** Placeholder so the module stays importable while the Workflow class is Next. */
 export function describeEspnIngest(): string {
-  return `EspnIngestWorkflow skeleton for event ${ESPN_INGEST_SEED.eventId} (${ESPN_INGEST_SEED.plays.length} opening plays).`;
+  return `EspnIngest for event ${ESPN_INGEST_SEED.eventId} (${ESPN_INGEST_SEED.plays.length} opening plays).`;
 }

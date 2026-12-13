@@ -116,10 +116,10 @@ export function ChatPanel({ reelClipId, reelClipMs, onSeek }: Props) {
         </div>
         <div className="toggle" role="group" aria-label="Answer mode">
           <button className={demo ? "on" : ""} onClick={() => setDemo(true)}>
-            Demo
+            Scout
           </button>
           <button className={!demo ? "on" : ""} onClick={() => setDemo(false)}>
-            Live model
+            Cloud
           </button>
         </div>
       </div>
@@ -140,7 +140,7 @@ export function ChatPanel({ reelClipId, reelClipMs, onSeek }: Props) {
           const done = !isTyping;
           return (
             <div key={m.id} className={`msg ${m.role}`}>
-              <span className="by">{m.role === "user" ? "You" : m.source === "model" ? "Scout · Llama 3.3" : "Scout"}</span>
+              <span className="by">{m.role === "user" ? "You" : "Scout"}</span>
               <div className="bubble">
                 {text}
                 {isTyping && <span className="caret" />}
@@ -185,7 +185,7 @@ export function ChatPanel({ reelClipId, reelClipMs, onSeek }: Props) {
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={demo ? "Ask about the steal or the dunk" : "Ask Llama 3.3 (Workers AI)"}
+          placeholder="Ask about the steal or the dunk"
           aria-label="Ask the scout"
         />
         <button type="submit">Ask</button>

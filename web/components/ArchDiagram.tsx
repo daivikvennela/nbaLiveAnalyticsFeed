@@ -40,12 +40,12 @@ interface ArchEdge {
 const groups = arch.groups as ArchGroup[];
 const archEdges = arch.edges as ArchEdge[];
 
-const COL_W = 248;
-const COL_GAP = 56;
-const NODE_H = 64;
-const NODE_GAP = 12;
-const HEADER = 44;
-const PAD = 16;
+const COL_W = 280;
+const COL_GAP = 72;
+const NODE_H = 78;
+const NODE_GAP = 14;
+const HEADER = 48;
+const PAD = 18;
 
 type GroupNodeData = { label: string; height: number };
 type ServiceNodeData = { label: string; detail: string; status: Status };
@@ -62,7 +62,7 @@ function GroupNode({ data }: NodeProps) {
 function ServiceNode({ data }: NodeProps) {
   const d = data as ServiceNodeData;
   return (
-    <div className={`arch-service-node ${d.status}`}>
+    <div className={`arch-service-node ${d.status}`} title={d.detail}>
       <Handle type="target" position={Position.Left} className="arch-handle" />
       <div className="arch-service-top">
         <span className="arch-service-title">{d.label}</span>
@@ -70,6 +70,8 @@ function ServiceNode({ data }: NodeProps) {
       </div>
       <p className="arch-service-detail">{d.detail}</p>
       <Handle type="source" position={Position.Right} className="arch-handle" />
+      <Handle type="target" position={Position.Top} id="t" className="arch-handle" />
+      <Handle type="source" position={Position.Bottom} id="b" className="arch-handle" />
     </div>
   );
 }

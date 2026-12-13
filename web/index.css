@@ -849,10 +849,89 @@ button {
   gap: 12px;
 }
 
+.arch-lede {
+  color: var(--text-2);
+  font-size: 15px;
+  margin: 0 0 18px;
+  max-width: 720px;
+  line-height: 1.55;
+}
+
+.arch-story {
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.arch-story li {
+  display: flex;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+}
+
+.arch-step {
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--cf-orange);
+  flex: none;
+  padding-top: 2px;
+}
+
+.arch-story strong {
+  display: block;
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 4px;
+}
+
+.arch-story p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.arch-tips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0 24px;
+}
+
+.arch-tips li {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 13px;
+}
+
+.arch-tips strong {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.arch-tips span {
+  color: var(--text-2);
+  line-height: 1.45;
+}
+
 .arch-legend {
   display: flex;
   gap: 18px;
-  margin-top: 14px;
+  margin-top: 18px;
   color: var(--text-2);
   font-size: 12px;
 }
@@ -886,8 +965,8 @@ button {
 }
 
 .arch-diagram-wrap {
-  height: min(72vh, 720px);
-  min-height: 480px;
+  height: min(78vh, 820px);
+  min-height: 560px;
   overflow: hidden;
   padding: 0;
 }
@@ -924,8 +1003,8 @@ button {
 
 .arch-service-node {
   width: 100%;
-  height: 64px;
-  padding: 10px 12px;
+  height: 78px;
+  padding: 12px 14px;
   background: var(--bg-elev);
   border: 1px solid var(--line);
   border-radius: 4px;
@@ -950,7 +1029,7 @@ button {
 
 .arch-service-title {
   font-family: var(--display);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--text);
@@ -960,9 +1039,9 @@ button {
 }
 
 .arch-service-detail {
-  margin: 5px 0 0;
-  font-size: 11px;
-  line-height: 1.35;
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
   color: var(--text-3);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1125,12 +1204,18 @@ button {
     grid-template-columns: 1fr;
   }
 
-  .proof-list li {
+  .arch-story,
+  .arch-tips {
+    grid-template-columns: 1fr;
+  }
+
+  .arch-tips li {
     grid-template-columns: 1fr;
     gap: 4px;
   }
 
-  .status {
-    display: none;
+  .proof-list li {
+    grid-template-columns: 1fr;
+    gap: 4px;
   }
 }

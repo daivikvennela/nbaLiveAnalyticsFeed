@@ -2,53 +2,71 @@
 
 **Live basketball, understood in real time.**
 
-Video in. Players tracked. Plays cited. Ask the scout what just happened.
+Video in. Players tracked. Plays cited. Ask what just happened — built on Cloudflare.
 
-![Steal and dunk — Nets lead 2–0](docs/poster.jpg)
+[![Labeled replay preview](docs/demo.gif)](https://github.com/daivikvennela/nbaLiveAnalyticsFeed/blob/main/docs/demo.mp4)
+
+**[Watch the full labeled reel →](https://github.com/daivikvennela/nbaLiveAnalyticsFeed/blob/main/docs/demo.mp4)**
 
 ---
 
-## The problem
+## Product
 
-Broadcasts show the game. Analytics dumps show the spreadsheet. Nobody sits in the middle with a product that *watches* the possession and can answer for it.
-
-Coaches, media, and fans still scrub tape by hand. Stats arrive late. Computer vision demos rarely ground themselves in the official play-by-play.
-
-## The product
-
-One possession. One screen. Everything connected.
+One possession. One screen.
 
 | | |
 | --- | --- |
-| **See** | 27.5s of real NBA tape with live player + ball tracks |
-| **Know** | Callouts locked to six ESPN plays |
-| **Ask** | Chat that answers with citations you can click back into the clip |
+| **See** | Live player and ball tracks on real NBA tape |
+| **Know** | Callouts locked to the play-by-play |
+| **Ask** | Chat that seeks the exact frame |
 
-Hero moment: Ziaire Williams steals from Jalen Duren and dunks. The scout says it as it happens. Citations seek the exact frame.
+## Why Cloudflare
 
-## Why now
+Edge compute, state, SQL, and inference in one platform — one Worker deploy instead of an API host, a database box, a Redis fleet, and a separate model bill.
 
-Edge CV is good enough on broadcast angles. Workers put inference, state, and a chat agent next to the feed. Licensed open datasets (BARD / E-BARD) make a reproducible demo possible without a rights deal.
+### Products used
 
-## How it works
+| Product | In NBA Scout |
+| --- | --- |
+| **[Workers](https://developers.cloudflare.com/workers/)** | App + `/api/*` |
+| **[Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/)** | SPA and clips |
+| **[KV](https://developers.cloudflare.com/kv/)** | Config / cache binding |
+| **[D1](https://developers.cloudflare.com/d1/)** | Games, plays, detections |
+| **[Durable Objects](https://developers.cloudflare.com/durable-objects/)** | `GameRoom`, `ScoutAgent` |
+| **[Workflows](https://developers.cloudflare.com/workflows/)** | ESPN ingest pipeline |
+| **[Workers AI](https://developers.cloudflare.com/workers-ai/)** | On-platform scout model |
+| **[Observability](https://developers.cloudflare.com/workers/observability/)** | Traces |
+
+### Cheaper and simpler than the usual stack
+
+| Typical setup | Cloudflare |
+| --- | --- |
+| Separate SPA host + API + CORS | One Worker serves both |
+| Always-on servers or cold-start functions | Pay for requests; scale to zero |
+| Managed Postgres for a small app | D1 SQL at the edge |
+| Redis / socket servers for live rooms | Durable Objects per game |
+| Extra OpenAI/Anthropic account | Workers AI on the same bill |
+| Home-grown cron / job runners | Workflows with retries |
+| CDN bolted on later | Already on the edge |
+
+## Architecture
+
+![NBA Scout architecture — Client, Worker, Data](docs/architecture.png)
 
 ```mermaid
 flowchart LR
-  Clip[BARD clip] --> YOLO[E-BARD YOLOv8n]
-  YOLO --> Track[ByteTrack]
-  ESPN[ESPN plays] --> Fusion[Fusion timeline]
-  Track --> UI[Replay UI]
+  Video[Video] --> Track[Player + ball tracking]
+  Plays[Play-by-play] --> Fusion[Fusion timeline]
+  Track --> UI[Replay]
   Fusion --> UI
-  UI --> Chat[Cited scout]
+  UI --> Scout[Cited scout]
 ```
 
-1. Track players and the ball with a basketball-tuned detector.
-2. Fuse the track to ESPN play-by-play for the same possession.
-3. Answer only from evidence. Citations seek the reel.
+1. Track players and the ball.
+2. Align tracks to the possession’s plays.
+3. Answer from evidence — citations jump the reel.
 
-Built on **Cloudflare Workers** — static app, Durable Object skeletons for live rooms and chat, D1-ready schema, Workers AI path for Llama 3.3.
-
-## Try it
+## Run locally
 
 ```bash
 npm install
@@ -56,26 +74,8 @@ npm run setup
 npm run dev
 ```
 
-Open [http://localhost:5173/replay](http://localhost:5173/replay) · Demo mode · [Recording notes](docs/recording.md)
+Open [http://localhost:5173/replay](http://localhost:5173/replay)
 
-Node 22+ · Python 3.11+ · no Docker
+## Attribution
 
-## Traction of the demo
-
-Nets at Pistons · Mar 1, 2025 · Little Caesars Arena
-
-Hardaway miss → Keon rebound → Keon miss → Duren rebound → Williams steal → Williams dunk (Keon assist) · **2–0**
-
-Three CC BY 4.0 clips. Six real plays. One architecture page: [/architecture](http://localhost:5173/architecture).
-
-## Roadmap
-
-| Now | Next |
-| --- | --- |
-| Directed reel + CV tracks + cited chat | Live ESPN rooms via `GameRoom` + ingest Workflow |
-| Fixture-backed Worker | Llama 3.3 tool-calling scout on Workers AI |
-| Local three-command setup | Jersey / team ID on tracks · D1-backed memory |
-
-## Method & license
-
-Unofficial ESPN JSON. Actions from BARD labels + ESPN. Boxes from E-BARD YOLOv8n + ByteTrack. Clips and models: **CC BY 4.0** — Giudici, Maurino, Zuccolotto, *BARD* / *E-BARD*, 2026.
+Possession clips and detector weights · **CC BY 4.0**
