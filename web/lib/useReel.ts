@@ -30,6 +30,7 @@ export function useReel(clips: Clip[]): ReelController {
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
+    v.crossOrigin = "anonymous";
     v.src = clip.src;
     v.load();
     const onLoaded = () => {

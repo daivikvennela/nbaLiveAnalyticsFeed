@@ -327,7 +327,7 @@ def ffmpeg_bin() -> str:
     return imageio_ffmpeg.get_ffmpeg_exe()
 
 
-def write_mp4(frames: list[np.ndarray], path: Path, fps: float = 30.0):
+def write_mp4(frames: list[np.ndarray], path: Path, fps: float = 60.0):
     if not frames:
         raise SystemExit("No frames to write")
     h, w = frames[0].shape[:2]
@@ -340,7 +340,7 @@ def write_mp4(frames: list[np.ndarray], path: Path, fps: float = 30.0):
         writer.write(f)
     writer.release()
 
-    # Re-encode small H.264 for GitHub.
+    # Higher quality H.264 for README / GitHub.
     import subprocess
 
     cmd = [
@@ -349,13 +349,13 @@ def write_mp4(frames: list[np.ndarray], path: Path, fps: float = 30.0):
         "-i",
         str(raw),
         "-vf",
-        "scale=960:-2",
+        "scale=1280:-2",
         "-c:v",
         "libx264",
         "-preset",
-        "slow",
+        "medium",
         "-crf",
-        "28",
+        "18",
         "-an",
         "-movflags",
         "+faststart",
@@ -363,7 +363,7 @@ def write_mp4(frames: list[np.ndarray], path: Path, fps: float = 30.0):
     ]
     subprocess.run(cmd, check=True, capture_output=True)
     raw.unlink(missing_ok=True)
-    print(f"Wrote {path} ({path.stat().st_size / 1e6:.1f} MB, {len(frames)} frames)")
+    print(f"Wrote {path} ({path.stat().st_size / 1e6:.1f} MB, {len(frames)} frames @ {fps}fps)")
 
 
 def write_gif_from_mp4(mp4: Path, path: Path, start_s: float, dur_s: float = 6.0):
@@ -379,7 +379,7 @@ def write_gif_from_mp4(mp4: Path, path: Path, start_s: float, dur_s: float = 6.0
         "-i",
         str(mp4),
         "-vf",
-        "fps=8,scale=480:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=48[p];[s1][p]paletteuse=dither=bayer",
+        "fps=16,scale=960:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=sierra2_4a",
         str(path),
     ]
     subprocess.run(cmd, check=True, capture_output=True)
@@ -393,20 +393,22 @@ def main():
     all_frames: list[np.ndarray] = []
     dunk_start_s = 0.0
     elapsed_s = 0.0
+    out_fps = 60.0
 
     for clip in reel["clips"]:
         cid = clip["id"]
         det = pack["clips"][cid]
         clip_cues = cues.get(cid, [])
         print(f"Rendering clip {cid}…")
-        frames = render_clip(clip, det, clip_cues, out_fps=30.0)
+        # Keep source frame rate (60fps clips) for a smooth reel.
+        frames = render_clip(clip, det, clip_cues, out_fps=out_fps)
         if cid == "7":
             dunk_start_s = elapsed_s + 2.4
-        elapsed_s += len(frames) / 30.0
+        elapsed_s += len(frames) / out_fps
         all_frames.extend(frames)
-        print(f"  {len(frames)} frames @30fps ({len(frames)/30:.1f}s)")
+        print(f"  {len(frames)} frames @{out_fps:.0f}fps ({len(frames)/out_fps:.1f}s)")
 
-    write_mp4(all_frames, OUT_MP4, fps=30.0)
+    write_mp4(all_frames, OUT_MP4, fps=out_fps)
     write_gif_from_mp4(OUT_MP4, OUT_GIF, start_s=dunk_start_s, dur_s=5.5)
 
 

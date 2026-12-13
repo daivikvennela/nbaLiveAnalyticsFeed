@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Box, BallPoint, Cue, CueResult, Detections } from "../lib/types";
 import {
-  BKN,
   BKN_EDGE,
   DET,
   DET_EDGE,
@@ -104,19 +103,24 @@ function drawBrackets(
   width: number,
   team: TeamId | null,
 ) {
-  const c0 = team === "BKN" ? BKN : team === "DET" ? DET_EDGE : ORANGE;
-  const c1 = team === "BKN" ? BKN_EDGE : team === "DET" ? DET : "rgba(246,130,31,0.55)";
+  const c0 = team === "BKN" ? "#ffffff" : team === "DET" ? DET_EDGE : ORANGE;
+  const c1 = team === "BKN" ? BKN_EDGE : team === "DET" ? DET : "rgba(246,130,31,0.7)";
   const corners: Array<[number, number, number, number, number, number]> = [
     [x, y, x + len, y, x, y + len],
     [x + w, y, x + w - len, y, x + w, y + len],
     [x, y + h, x + len, y + h, x, y + h - len],
     [x + w, y + h, x + w - len, y + h, x + w, y + h - len],
   ];
-  // Soft outer fade, then crisp inner stroke.
   for (const [ax, ay, bx, by, cx, cy] of corners) {
-    strokeCorner(ctx, ax, ay, bx, by, cx, cy, c0, c1, width + 2.2);
-    ctx.globalAlpha = 0.55;
-    strokeCorner(ctx, ax, ay, bx, by, cx, cy, c1, c0, width * 0.55);
+    // Dark understroke so white Nets brackets stay visible on bright floors.
+    if (team === "BKN") {
+      ctx.globalAlpha = 0.35;
+      strokeCorner(ctx, ax, ay, bx, by, cx, cy, "#0a0a0c", "#2a2a30", width + 3.5);
+      ctx.globalAlpha = 1;
+    }
+    strokeCorner(ctx, ax, ay, bx, by, cx, cy, c0, c1, width + 1.5);
+    ctx.globalAlpha = 0.75;
+    strokeCorner(ctx, ax, ay, bx, by, cx, cy, c1, c0, Math.max(1.5, width * 0.65));
     ctx.globalAlpha = 1;
   }
 }
@@ -151,7 +155,8 @@ function sampleTeam(
     }
     if (!n) return null;
     const avg = sum / n;
-    return avg > 118 ? "BKN" : "DET";
+    // White Nets jerseys read bright; Pistons dark/red read darker.
+    return avg > 105 ? "BKN" : "DET";
   } catch {
     return null;
   }
@@ -292,6 +297,84 @@ export function OverlayCanvas({ videoRef, clipId, detections, clipCues, activeCu
         const H = rect.height;
         const drawn: DrawnPlayer[] = [];
 
+        const tip = pointAt(detections.ball.keys, t);
+        const tipPt = tip;
+
+        // Collect players + jersey sample first (before drawing).
+        for (const p of detections.players) {
+          const b = boxAt(p.keys, t);
+          if (!b) continue;
+          let team: TeamId | null = teamCache.current.get(p.id) ?? null;
+          const needSample = !team || frame % 4 === 0;
+          if (probeRef.current && needSample) {
+            const sampled = sampleTeam(video, probeRef.current, b);
+            if (sampled) {
+              team = sampled;
+              teamCache.current.set(p.id, sampled);
+            }
+          }
+          drawn.push({ id: p.id, box: b, team, area: b[2] * b[3] });
+        }
+
+        const claimedPlayers = new Set([...stickyTags.current.values()].map((s) => s.player));
+
+        // Lock identities from active cues first (strongest signal).
+        for (const cue of activeCues) {
+          if (cue.secondary) continue;
+          const already = [...stickyTags.current.entries()].find(([, s]) => s.player === cue.player);
+          if (already) continue;
+          const want = cue.team === "BKN" || cue.team === "DET" ? cue.team : null;
+          let best: DrawnPlayer | null = null;
+          let bestScore = -1;
+          for (const d of drawn) {
+            if (stickyTags.current.has(d.id)) continue;
+            const score = scoreMatch(d, want, tipPt);
+            if (score > bestScore) {
+              bestScore = score;
+              best = d;
+            }
+          }
+          if (best) {
+            stickyTags.current.set(best.id, stickyFromCue(cue));
+            claimedPlayers.add(cue.player);
+            if (want) {
+              best.team = want;
+              teamCache.current.set(best.id, want);
+            }
+          }
+        }
+
+        // Soft lock remaining named players in this clip whenever their team box is free.
+        for (const cue of uniquePrimaryCues(clipCues)) {
+          if (claimedPlayers.has(cue.player)) continue;
+          const want = cue.team === "BKN" || cue.team === "DET" ? cue.team : null;
+          let best: DrawnPlayer | null = null;
+          let bestScore = -1;
+          for (const d of drawn) {
+            if (stickyTags.current.has(d.id)) continue;
+            if (want && d.team && d.team !== want) continue;
+            const score = scoreMatch(d, want, null);
+            if (score > bestScore) {
+              bestScore = score;
+              best = d;
+            }
+          }
+          if (best && best.area > 0.012) {
+            stickyTags.current.set(best.id, stickyFromCue(cue));
+            claimedPlayers.add(cue.player);
+            if (want) {
+              best.team = want;
+              teamCache.current.set(best.id, want);
+            }
+          }
+        }
+
+        // Prefer cue team on sticky tracks for bracket color.
+        for (const d of drawn) {
+          const st = stickyTags.current.get(d.id);
+          if (st?.team) d.team = st.team;
+        }
+
         const hoopBox = boxAt(detections.hoop.keys, t);
         if (hoopBox) {
           ctx.globalAlpha = 0.85;
@@ -299,26 +382,14 @@ export function OverlayCanvas({ videoRef, clipId, detections, clipCues, activeCu
           ctx.globalAlpha = 1;
         }
 
-        for (const p of detections.players) {
-          const b = boxAt(p.keys, t);
-          if (!b) continue;
-          let team = teamCache.current.get(p.id) ?? null;
-          // Resample every few frames so lighting changes settle.
-          if (probeRef.current && frame % 8 === 0) {
-            const sampled = sampleTeam(video, probeRef.current, b);
-            if (sampled) {
-              team = sampled;
-              teamCache.current.set(p.id, sampled);
-            }
-          }
-          const x = b[0] * W;
-          const y = b[1] * H;
-          const w = b[2] * W;
-          const h = b[3] * H;
-          ctx.globalAlpha = 0.95;
-          drawBrackets(ctx, x, y, w, h, Math.min(18, h * 0.2), 2.6, team);
+        for (const d of drawn) {
+          const x = d.box[0] * W;
+          const y = d.box[1] * H;
+          const w = d.box[2] * W;
+          const h = d.box[3] * H;
+          ctx.globalAlpha = 0.98;
+          drawBrackets(ctx, x, y, w, h, Math.min(22, h * 0.22), 3.2, d.team);
           ctx.globalAlpha = 1;
-          drawn.push({ id: p.id, box: b, team, area: b[2] * b[3] });
         }
 
         // Ball trail + tip.
@@ -342,59 +413,11 @@ export function OverlayCanvas({ videoRef, clipId, detections, clipCues, activeCu
           }
           ctx.globalAlpha = 1;
         }
-        const tip = pointAt(detections.ball.keys, t);
         if (tip) {
           ctx.fillStyle = ORANGE;
           ctx.beginPath();
           ctx.arc(tip[0] * W, tip[1] * H, 5, 0, Math.PI * 2);
           ctx.fill();
-        }
-
-        const tipPt = tip;
-        const claimedPlayers = new Set([...stickyTags.current.values()].map((s) => s.player));
-
-        // Lock identities from active cues first (strongest signal).
-        for (const cue of activeCues) {
-          if (cue.secondary) continue;
-          const already = [...stickyTags.current.entries()].find(([, s]) => s.player === cue.player);
-          if (already) continue;
-          const want = cue.team === "BKN" || cue.team === "DET" ? cue.team : null;
-          let best: DrawnPlayer | null = null;
-          let bestScore = -1;
-          for (const d of drawn) {
-            if (stickyTags.current.has(d.id)) continue;
-            const score = scoreMatch(d, want, tipPt);
-            if (score > bestScore) {
-              bestScore = score;
-              best = d;
-            }
-          }
-          if (best) {
-            stickyTags.current.set(best.id, stickyFromCue(cue));
-            claimedPlayers.add(cue.player);
-          }
-        }
-
-        // Soft lock remaining named players in this clip whenever their team box is free.
-        for (const cue of uniquePrimaryCues(clipCues)) {
-          if (claimedPlayers.has(cue.player)) continue;
-          const want = cue.team === "BKN" || cue.team === "DET" ? cue.team : null;
-          let best: DrawnPlayer | null = null;
-          let bestScore = -1;
-          for (const d of drawn) {
-            if (stickyTags.current.has(d.id)) continue;
-            // Soft lock prefers larger boxes and matching jersey color.
-            const score = scoreMatch(d, want, null);
-            if (want && d.team !== want) continue;
-            if (score > bestScore) {
-              bestScore = score;
-              best = d;
-            }
-          }
-          if (best && best.area > 0.012) {
-            stickyTags.current.set(best.id, stickyFromCue(cue));
-            claimedPlayers.add(cue.player);
-          }
         }
 
         // Active cue → result overlay on the sticky tag for that player.
@@ -420,7 +443,8 @@ export function OverlayCanvas({ videoRef, clipId, detections, clipCues, activeCu
             number: sticky.number,
             team: sticky.team,
           };
-          drawTag(ctx, tagLabel(labelCue), d.box[0] * W, d.box[1] * H, W, d.team ?? sticky.team ?? null, result);
+          const tagTeam = (sticky.team as TeamId | undefined) ?? d.team;
+          drawTag(ctx, tagLabel(labelCue), d.box[0] * W, d.box[1] * H, W, tagTeam, result);
         }
       }
       raf = requestAnimationFrame(render);
