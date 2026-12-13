@@ -379,7 +379,7 @@ def write_gif_from_mp4(mp4: Path, path: Path, start_s: float, dur_s: float = 6.0
         "-i",
         str(mp4),
         "-vf",
-        "fps=16,scale=960:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=sierra2_4a",
+        "fps=14,scale=720:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=96[p];[s1][p]paletteuse=dither=sierra2_4a",
         str(path),
     ]
     subprocess.run(cmd, check=True, capture_output=True)
