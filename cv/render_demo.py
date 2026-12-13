@@ -228,6 +228,15 @@ def render_clip(clip: dict, det: dict, cues: list[dict], out_fps: float = 30.0) 
         if hoop:
             draw_brackets(frame, hoop[0] * W, hoop[1] * H, hoop[2] * W, hoop[3] * H, None, 2)
 
+        active = [c for c in cues if c["startMs"] <= t_ms <= c["endMs"] and not c.get("secondary")]
+        ball_result = None
+        for c in active:
+            r = cue_result(c)
+            if r in ("make", "miss"):
+                ball_result = r
+                break
+        ball_color = MAKE if ball_result == "make" else MISS if ball_result == "miss" else ORANGE
+
         ball_keys = det.get("ball", {}).get("keys", [])
         trail = [k for k in ball_keys if k["t"] <= t_ms + 40 and t_ms - k["t"] < BALL_TRAIL_MS]
         for i in range(1, len(trail)):
@@ -235,7 +244,7 @@ def render_clip(clip: dict, det: dict, cues: list[dict], out_fps: float = 30.0) 
             if b["t"] - a["t"] > MAX_GAP_MS:
                 continue
             age = (t_ms - b["t"]) / BALL_TRAIL_MS
-            alpha = max(0.0, 0.7 - age)
+            alpha = max(0.0, 0.75 - age)
             if alpha <= 0:
                 continue
             overlay = frame.copy()
@@ -243,16 +252,17 @@ def render_clip(clip: dict, det: dict, cues: list[dict], out_fps: float = 30.0) 
                 overlay,
                 (int(a["p"][0] * W), int(a["p"][1] * H)),
                 (int(b["p"][0] * W), int(b["p"][1] * H)),
-                ORANGE,
-                3,
+                ball_color,
+                4 if ball_result else 3,
                 cv2.LINE_AA,
             )
             cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0, frame)
         tip = point_at(ball_keys, t_ms)
         if tip:
-            cv2.circle(frame, (int(tip[0] * W), int(tip[1] * H)), 5, ORANGE, -1, cv2.LINE_AA)
-
-        active = [c for c in cues if c["startMs"] <= t_ms <= c["endMs"] and not c.get("secondary")]
+            radius = 7 if ball_result else 5
+            cv2.circle(frame, (int(tip[0] * W), int(tip[1] * H)), radius, ball_color, -1, cv2.LINE_AA)
+            if ball_result:
+                cv2.circle(frame, (int(tip[0] * W), int(tip[1] * H)), radius, WHITE, 1, cv2.LINE_AA)
         claimed = {s["player"] for s in sticky.values()}
 
         for cue in active:

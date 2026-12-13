@@ -392,7 +392,18 @@ export function OverlayCanvas({ videoRef, clipId, detections, clipCues, activeCu
           ctx.globalAlpha = 1;
         }
 
-        // Ball trail + tip.
+        // Active cue → result overlay on the sticky tag for that player.
+        const activeByPlayer = new Map<string, Cue>();
+        let ballResult: ReturnType<typeof cueResult> = null;
+        for (const cue of activeCues) {
+          if (cue.secondary) continue;
+          activeByPlayer.set(cue.player, cue);
+          const r = cueResult(cue);
+          if (r === "make" || r === "miss") ballResult = r;
+        }
+
+        // Ball trail + tip — flips green on make / red on miss while the cue is live.
+        const ballColor = ballResult === "make" ? MAKE : ballResult === "miss" ? MISS : ORANGE;
         const trail = detections.ball.keys.filter((k) => k.t <= t + 40 && t - k.t < 700);
         if (trail.length >= 2) {
           for (let i = 1; i < trail.length; i++) {
@@ -400,11 +411,11 @@ export function OverlayCanvas({ videoRef, clipId, detections, clipCues, activeCu
             const b = trail[i];
             if (b.t - a.t > MAX_GAP_MS) continue;
             const age = (t - b.t) / 700;
-            const alpha = Math.max(0, 0.7 - age);
+            const alpha = Math.max(0, 0.75 - age);
             if (alpha <= 0) continue;
-            ctx.strokeStyle = ORANGE;
+            ctx.strokeStyle = ballColor;
             ctx.globalAlpha = alpha;
-            ctx.lineWidth = 3;
+            ctx.lineWidth = ballResult ? 4 : 3;
             ctx.lineCap = "round";
             ctx.beginPath();
             ctx.moveTo(a.p[0] * W, a.p[1] * H);
@@ -414,17 +425,16 @@ export function OverlayCanvas({ videoRef, clipId, detections, clipCues, activeCu
           ctx.globalAlpha = 1;
         }
         if (tip) {
-          ctx.fillStyle = ORANGE;
+          const r = ballResult ? 7 : 5;
+          ctx.fillStyle = ballColor;
           ctx.beginPath();
-          ctx.arc(tip[0] * W, tip[1] * H, 5, 0, Math.PI * 2);
+          ctx.arc(tip[0] * W, tip[1] * H, r, 0, Math.PI * 2);
           ctx.fill();
-        }
-
-        // Active cue → result overlay on the sticky tag for that player.
-        const activeByPlayer = new Map<string, Cue>();
-        for (const cue of activeCues) {
-          if (cue.secondary) continue;
-          activeByPlayer.set(cue.player, cue);
+          if (ballResult) {
+            ctx.strokeStyle = "rgba(255,255,255,0.55)";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
         }
 
         // Always draw tags for locked tracks while they are on screen.
