@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Box, BallPoint, Cue, CueResult, Detections } from "../lib/types";
-import { MAKE, MISS, ORANGE, cueResult, resultSymbol, tagLabel, type TeamId } from "../lib/hud";
+import { MAKE, MISS, ORANGE, cueResult, tagLabel, type TeamId } from "../lib/hud";
 
 /** Modern Cloudflare-orange bracket palette. */
 const ORANGE_HI = "#ffc078";
@@ -151,39 +151,71 @@ function sampleTeam(
   }
 }
 
+function drawResultMark(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  result: "make" | "miss",
+) {
+  ctx.strokeStyle = result === "make" ? MAKE : MISS;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  if (result === "make") {
+    ctx.beginPath();
+    ctx.moveTo(cx - 5, cy);
+    ctx.lineTo(cx - 1.5, cy + 4);
+    ctx.lineTo(cx + 6, cy - 5);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(cx - 4.5, cy - 4.5);
+    ctx.lineTo(cx + 4.5, cy + 4.5);
+    ctx.moveTo(cx + 4.5, cy - 4.5);
+    ctx.lineTo(cx - 4.5, cy + 4.5);
+    ctx.stroke();
+  }
+}
+
 function drawTag(
   ctx: CanvasRenderingContext2D,
   text: string,
   x: number,
   y: number,
   frameW: number,
+  frameH: number,
   result: CueResult,
 ) {
-  const accent = ORANGE;
-  const padX = 8;
-  const h = 20;
-  ctx.font = "600 11px 'IBM Plex Sans', -apple-system, Segoe UI, sans-serif";
-  const symbol = resultSymbol(result);
-  const label = symbol ? `${symbol}  ${text}` : text;
-  const tw = ctx.measureText(label).width;
-  const w = tw + padX * 2 + (result ? 4 : 0);
-  const ly = Math.max(4, y - h - 6);
-  const lx = Math.max(4, Math.min(x, frameW - w - 4));
+  const padX = 10;
+  const h = 24;
+  ctx.font = "600 12px 'IBM Plex Sans', -apple-system, Segoe UI, sans-serif";
+  const tw = ctx.measureText(text).width;
+  const markW = result ? 20 : 0;
+  const w = tw + padX * 2 + markW;
+  const margin = 12;
+  let lx = x + w + margin <= frameW ? x : frameW - w - margin;
+  if (lx < margin) lx = margin;
+  let ly = y - h - 10;
+  if (ly < margin) ly = Math.min(y + 8, frameH - h - margin);
+  ly = Math.max(margin, Math.min(ly, frameH - h - margin));
 
-  ctx.fillStyle = "rgba(8, 8, 12, 0.78)";
+  ctx.fillStyle = "rgba(8, 8, 12, 0.86)";
   ctx.beginPath();
   ctx.roundRect(lx, ly, w, h, 3);
   ctx.fill();
 
-  ctx.fillStyle = accent;
-  ctx.fillRect(lx, ly, 2, h);
+  ctx.fillStyle = result === "make" ? MAKE : result === "miss" ? MISS : ORANGE;
+  ctx.fillRect(lx, ly, 3, h);
 
-  if (result === "make") ctx.fillStyle = MAKE;
-  else if (result === "miss") ctx.fillStyle = MISS;
-  else ctx.fillStyle = "#f5f5f7";
+  let textX = lx + padX;
+  if (result === "make" || result === "miss") {
+    drawResultMark(ctx, lx + padX + 6, ly + h / 2, result);
+    textX = lx + padX + markW;
+  }
 
+  ctx.fillStyle = result === "make" ? MAKE : result === "miss" ? MISS : "#f5f5f7";
   ctx.textBaseline = "middle";
-  ctx.fillText(label, lx + padX + 1, ly + h / 2 + 0.5);
+  ctx.fillText(text, textX, ly + h / 2 + 0.5);
 }
 
 interface DrawnPlayer {
@@ -441,7 +473,7 @@ export function OverlayCanvas({ videoRef, clipId, detections, clipCues, activeCu
             number: sticky.number,
             team: sticky.team,
           };
-          drawTag(ctx, tagLabel(labelCue), d.box[0] * W, d.box[1] * H, W, result);
+          drawTag(ctx, tagLabel(labelCue), d.box[0] * W, d.box[1] * H, W, H, result);
         }
       }
       raf = requestAnimationFrame(render);

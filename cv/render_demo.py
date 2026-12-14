@@ -124,21 +124,85 @@ def draw_brackets(img: np.ndarray, x, y, w, h, thickness: int = 3):
         draw_corner(img, int(ax), int(ay), int(bx), int(by), int(cx), int(cy), ORANGE_HI, ORANGE, max(1, thickness - 1))
 
 
-def draw_tag(img: np.ndarray, text: str, x: int, y: int, result: str | None):
+def draw_result_mark(img: np.ndarray, cx: int, cy: int, result: str, size: int = 11):
+    """Geometric ✓ / ✕ — OpenCV Hershey fonts mangle Unicode and look cropped."""
+    color = MAKE if result == "make" else MISS
+    if result == "make":
+        pts = np.array(
+            [
+                [cx - size // 2, cy],
+                [cx - size // 6, cy + size // 2],
+                [cx + size // 2, cy - size // 2],
+            ],
+            np.int32,
+        )
+        cv2.polylines(img, [pts], False, color, 2, cv2.LINE_AA)
+    else:
+        s = size // 2
+        cv2.line(img, (cx - s, cy - s), (cx + s, cy + s), color, 2, cv2.LINE_AA)
+        cv2.line(img, (cx + s, cy - s), (cx - s, cy + s), color, 2, cv2.LINE_AA)
+
+
+def draw_tag(img: np.ndarray, text: str, x: int, y: int, result: str | None, box_w: int = 0):
     font = cv2.FONT_HERSHEY_SIMPLEX
-    scale = 0.48
+    scale = 0.55
     thick = 1
-    symbol = "✓ " if result == "make" else ("✕ " if result == "miss" else "")
-    label = f"{symbol}{text}"
-    (tw, th), _ = cv2.getTextSize(label, font, scale, thick)
-    pad_x, pad_y = 8, 6
-    bw, bh = tw + pad_x * 2, th + pad_y * 2
-    lx = max(4, min(x, img.shape[1] - bw - 4))
-    ly = max(4, y - bh - 6)
+    (tw, th), _ = cv2.getTextSize(text, font, scale, thick)
+    mark_w = 22 if result else 0
+    pad_x, pad_y = 10, 8
+    bw, bh = tw + pad_x * 2 + mark_w, th + pad_y * 2
+    H, W = img.shape[:2]
+    margin = 18
+    # Keep the whole chip (incl. make/miss mark) inside the frame — never flush to an edge.
+    if x < margin + 24 and box_w > 0:
+        lx = x + box_w + 6  # sit to the right of a left-edge player
+    elif x + bw + margin > W:
+        lx = W - bw - margin
+    else:
+        lx = x
+    lx = max(margin, min(lx, W - bw - margin))
+    ly = y - bh - 10
+    if ly < margin:
+        ly = min(y + 8, H - bh - margin)
+    ly = max(margin, min(ly, H - bh - margin))
     cv2.rectangle(img, (lx, ly), (lx + bw, ly + bh), (12, 12, 16), -1)
-    cv2.rectangle(img, (lx, ly), (lx + 3, ly + bh), ORANGE, -1)
+    border = MAKE if result == "make" else MISS if result == "miss" else ORANGE
+    cv2.rectangle(img, (lx, ly), (lx + 3, ly + bh), border, -1)
+    tx = lx + pad_x
+    if result:
+        draw_result_mark(img, lx + pad_x + 6, ly + bh // 2, result, size=12)
+        tx = lx + pad_x + mark_w
     color = MAKE if result == "make" else MISS if result == "miss" else WHITE
-    cv2.putText(img, label, (lx + pad_x, ly + bh - pad_y - 1), font, scale, color, thick, cv2.LINE_AA)
+    cv2.putText(img, text, (tx, ly + bh - pad_y - 1), font, scale, color, thick, cv2.LINE_AA)
+
+
+def draw_callouts(img: np.ndarray, cues: list[dict]):
+    """Bottom-right make/miss chips — fully inside the frame (safe margins)."""
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    H, W = img.shape[:2]
+    # Sit clearly above the broadcast scorebug so chips aren't flush with the frame edge.
+    y = H - 52
+    for cue in reversed([c for c in cues if not c.get("secondary")]):
+        result = cue_result(cue)
+        kind = str(cue.get("kind", "")).upper()
+        player = str(cue.get("player", "")).split()[-1].upper()
+        label = f"{kind}  {player}"
+        scale = 0.62
+        (tw, th), _ = cv2.getTextSize(label, font, scale, 1)
+        mark_w = 30 if result else 12
+        pad_x, pad_y = 14, 11
+        bw, bh = tw + pad_x * 2 + mark_w, th + pad_y * 2
+        lx = W - bw - 20
+        ly = y - bh
+        if ly < 12:
+            break
+        cv2.rectangle(img, (lx, ly), (lx + bw, ly + bh), (10, 10, 14), -1)
+        edge = MAKE if result == "make" else MISS if result == "miss" else ORANGE
+        cv2.rectangle(img, (lx, ly), (lx + 4, ly + bh), edge, -1)
+        if result:
+            draw_result_mark(img, lx + 20, ly + bh // 2, result, size=14)
+        cv2.putText(img, label, (lx + mark_w + 8, ly + bh - pad_y - 2), font, scale, WHITE, 1, cv2.LINE_AA)
+        y = ly - 12
 
 
 def unique_primary(cues: list[dict]) -> list[dict]:
@@ -309,7 +373,17 @@ def render_clip(clip: dict, det: dict, cues: list[dict], out_fps: float = 30.0) 
             ac = active_by.get(st["player"])
             result = cue_result(ac) if ac else None
             label = tag_label(st["player"], st.get("number"))
-            draw_tag(frame, label, int(d["box"][0] * W), int(d["box"][1] * H), result)
+            draw_tag(
+                frame,
+                label,
+                int(d["box"][0] * W),
+                int(d["box"][1] * H),
+                result,
+                box_w=int(d["box"][2] * W),
+            )
+
+        # Make / miss callout chips (always fully in-frame).
+        draw_callouts(frame, active)
 
         # Title chip
         title = clip.get("title", "")
@@ -386,23 +460,25 @@ def write_mp4(frames: list[np.ndarray], path: Path, fps: float = 60.0):
     print(f"Wrote {path} ({path.stat().st_size / 1e6:.1f} MB, {len(frames)} frames @ {fps}fps, {target_w}x{target_h})")
 
 
-def write_gif_from_mp4(mp4: Path, path: Path, start_s: float, dur_s: float = 5.5):
-    """Smooth README preview — 24fps is the big lag fix vs the old 8–14fps GIFs."""
+def write_gif_segments(mp4: Path, path: Path, segments: list[tuple[float, float]]):
+    """Smooth README preview — 24fps; concat miss + make so both marks are visible."""
     import subprocess
 
-    cmd = [
-        ffmpeg_bin(),
-        "-y",
-        "-ss",
-        str(start_s),
-        "-t",
-        str(dur_s),
-        "-i",
-        str(mp4),
-        "-vf",
-        "fps=24,scale=720:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=96:stats_mode=diff[p];[s1][p]paletteuse=dither=sierra2_4a",
-        str(path),
-    ]
+    inputs: list[str] = []
+    for start_s, dur_s in segments:
+        inputs.extend(["-ss", str(start_s), "-t", str(dur_s), "-i", str(mp4)])
+
+    parts = []
+    for i in range(len(segments)):
+        parts.append(f"[{i}:v]fps=24,scale=720:-1:flags=lanczos,setpts=PTS-STARTPTS[v{i}]")
+    concat_in = "".join(f"[v{i}]" for i in range(len(segments)))
+    filt = (
+        ";".join(parts)
+        + f";{concat_in}concat=n={len(segments)}:v=1:a=0[v];"
+        + "[v]split[s0][s1];[s0]palettegen=max_colors=96:stats_mode=diff[p];"
+        + "[s1][p]paletteuse=dither=sierra2_4a"
+    )
+    cmd = [ffmpeg_bin(), "-y", *inputs, "-filter_complex", filt, str(path)]
     subprocess.run(cmd, check=True, capture_output=True)
     print(f"Wrote {path} ({path.stat().st_size / 1e6:.1f} MB)")
 
@@ -412,7 +488,7 @@ def main():
     pack = json.loads(DET_PATH.read_text())
     cues = json.loads(CUES_PATH.read_text())
     all_frames: list[np.ndarray] = []
-    dunk_start_s = 0.0
+    clip_starts: dict[str, float] = {}
     elapsed_s = 0.0
     out_fps = 60.0
 
@@ -423,14 +499,26 @@ def main():
         print(f"Rendering clip {cid}…")
         # Keep source frame rate (60fps clips) for a smooth reel.
         frames = render_clip(clip, det, clip_cues, out_fps=out_fps)
-        if cid == "7":
-            dunk_start_s = elapsed_s + 2.4
+        clip_starts[cid] = elapsed_s
         elapsed_s += len(frames) / out_fps
         all_frames.extend(frames)
         print(f"  {len(frames)} frames @{out_fps:.0f}fps ({len(frames)/out_fps:.1f}s)")
 
     write_mp4(all_frames, OUT_MP4, fps=out_fps)
-    write_gif_from_mp4(OUT_MP4, OUT_GIF, start_s=dunk_start_s, dur_s=5.0)
+
+    # GIF: miss (clip 4) then dunk make (clip 7) so both notations show clearly.
+    miss_cue = next(c for c in cues.get("4", []) if cue_result(c) == "miss")
+    dunk_cue = next(c for c in cues.get("7", []) if c.get("kind") == "DUNK")
+    miss_abs = clip_starts["4"] + miss_cue["startMs"] / 1000.0
+    dunk_abs = clip_starts["7"] + dunk_cue["startMs"] / 1000.0
+    write_gif_segments(
+        OUT_MP4,
+        OUT_GIF,
+        [
+            (miss_abs + 0.15, 2.2),
+            (dunk_abs + 0.2, 3.0),
+        ],
+    )
 
 
 if __name__ == "__main__":
