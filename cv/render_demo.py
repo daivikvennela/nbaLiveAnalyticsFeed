@@ -504,10 +504,10 @@ def main():
 
     write_mp4(all_frames, OUT_MP4, fps=out_fps)
 
-    # README GIF: just the Williams dunk — one clean continuous beat (no clipped multi-clip join).
+    # README GIF: ~6s lead-up into the Williams dunk (dunk lands in the last second).
     dunk_cue = next(c for c in cues.get("7", []) if c.get("kind") == "DUNK")
     dunk_abs = clip_starts["7"] + dunk_cue["startMs"] / 1000.0
-    write_gif_from_mp4(OUT_MP4, OUT_GIF, start_s=dunk_abs, dur_s=3.2)
+    write_gif_from_mp4(OUT_MP4, OUT_GIF, start_s=max(0.0, dunk_abs - 5.0), dur_s=6.0)
 
 
 if __name__ == "__main__":
