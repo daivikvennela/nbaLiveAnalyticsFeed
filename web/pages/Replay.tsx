@@ -6,13 +6,8 @@ import { cues, detectionsFor, reel, roster } from "../lib/data";
 import { useReel } from "../lib/useReel";
 
 function jerseyStyle(team: string): CSSProperties {
-  if (team === "DET") {
-    return { background: "linear-gradient(135deg, #1a0508, #c8102e)" };
-  }
-  if (roster.teams[team]?.jerseyColor === "white") {
-    return { background: "linear-gradient(135deg, #ffffff, #9a9aa8)" };
-  }
-  return { background: "#111118" };
+  const color = roster.teams[team]?.jerseyColor === "white" ? "var(--white-jersey)" : "#111118";
+  return { background: color };
 }
 
 export function Replay() {

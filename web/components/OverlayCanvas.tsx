@@ -1,18 +1,11 @@
 import { useEffect, useRef } from "react";
 import type { Box, BallPoint, Cue, CueResult, Detections } from "../lib/types";
-import {
-  BKN_EDGE,
-  DET,
-  DET_EDGE,
-  MAKE,
-  MISS,
-  ORANGE,
-  cueResult,
-  resultSymbol,
-  tagLabel,
-  teamAccent,
-  type TeamId,
-} from "../lib/hud";
+import { MAKE, MISS, ORANGE, cueResult, resultSymbol, tagLabel, type TeamId } from "../lib/hud";
+
+/** Modern Cloudflare-orange bracket palette. */
+const ORANGE_HI = "#ffc078";
+const ORANGE_MID = "#f6821f";
+const ORANGE_LO = "#c45a0a";
 
 const MAX_GAP_MS = 420;
 
@@ -92,7 +85,7 @@ function strokeCorner(
   ctx.stroke();
 }
 
-/** Team-colored corner brackets: white→silver for BKN, black→red for DET. */
+/** Corner brackets — warm orange gradient (same look for every player). */
 function drawBrackets(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -101,10 +94,7 @@ function drawBrackets(
   h: number,
   len: number,
   width: number,
-  team: TeamId | null,
 ) {
-  const c0 = team === "BKN" ? "#ffffff" : team === "DET" ? DET_EDGE : ORANGE;
-  const c1 = team === "BKN" ? BKN_EDGE : team === "DET" ? DET : "rgba(246,130,31,0.7)";
   const corners: Array<[number, number, number, number, number, number]> = [
     [x, y, x + len, y, x, y + len],
     [x + w, y, x + w - len, y, x + w, y + len],
@@ -112,15 +102,14 @@ function drawBrackets(
     [x + w, y + h, x + w - len, y + h, x + w, y + h - len],
   ];
   for (const [ax, ay, bx, by, cx, cy] of corners) {
-    // Dark understroke so white Nets brackets stay visible on bright floors.
-    if (team === "BKN") {
-      ctx.globalAlpha = 0.35;
-      strokeCorner(ctx, ax, ay, bx, by, cx, cy, "#0a0a0c", "#2a2a30", width + 3.5);
-      ctx.globalAlpha = 1;
-    }
-    strokeCorner(ctx, ax, ay, bx, by, cx, cy, c0, c1, width + 1.5);
-    ctx.globalAlpha = 0.75;
-    strokeCorner(ctx, ax, ay, bx, by, cx, cy, c1, c0, Math.max(1.5, width * 0.65));
+    // Soft outer bloom
+    ctx.globalAlpha = 0.28;
+    strokeCorner(ctx, ax, ay, bx, by, cx, cy, ORANGE_LO, ORANGE_MID, width + 4.5);
+    ctx.globalAlpha = 1;
+    // Core gradient: deep amber → bright CF orange → highlight
+    strokeCorner(ctx, ax, ay, bx, by, cx, cy, ORANGE_LO, ORANGE_HI, width + 1.4);
+    ctx.globalAlpha = 0.85;
+    strokeCorner(ctx, ax, ay, bx, by, cx, cy, ORANGE_HI, ORANGE_MID, Math.max(1.4, width * 0.55));
     ctx.globalAlpha = 1;
   }
 }
@@ -168,10 +157,9 @@ function drawTag(
   x: number,
   y: number,
   frameW: number,
-  team: "BKN" | "DET" | null,
   result: CueResult,
 ) {
-  const accent = teamAccent(team);
+  const accent = ORANGE;
   const padX = 8;
   const h = 20;
   ctx.font = "600 11px 'IBM Plex Sans', -apple-system, Segoe UI, sans-serif";
@@ -377,8 +365,8 @@ export function OverlayCanvas({ videoRef, clipId, detections, clipCues, activeCu
 
         const hoopBox = boxAt(detections.hoop.keys, t);
         if (hoopBox) {
-          ctx.globalAlpha = 0.85;
-          drawBrackets(ctx, hoopBox[0] * W, hoopBox[1] * H, hoopBox[2] * W, hoopBox[3] * H, 12, 2, null);
+          ctx.globalAlpha = 0.9;
+          drawBrackets(ctx, hoopBox[0] * W, hoopBox[1] * H, hoopBox[2] * W, hoopBox[3] * H, 12, 2.2);
           ctx.globalAlpha = 1;
         }
 
@@ -388,7 +376,7 @@ export function OverlayCanvas({ videoRef, clipId, detections, clipCues, activeCu
           const w = d.box[2] * W;
           const h = d.box[3] * H;
           ctx.globalAlpha = 0.98;
-          drawBrackets(ctx, x, y, w, h, Math.min(22, h * 0.22), 3.2, d.team);
+          drawBrackets(ctx, x, y, w, h, Math.min(22, h * 0.22), 3.2);
           ctx.globalAlpha = 1;
         }
 
@@ -453,8 +441,7 @@ export function OverlayCanvas({ videoRef, clipId, detections, clipCues, activeCu
             number: sticky.number,
             team: sticky.team,
           };
-          const tagTeam = (sticky.team as TeamId | undefined) ?? d.team;
-          drawTag(ctx, tagLabel(labelCue), d.box[0] * W, d.box[1] * H, W, tagTeam, result);
+          drawTag(ctx, tagLabel(labelCue), d.box[0] * W, d.box[1] * H, W, result);
         }
       }
       raf = requestAnimationFrame(render);

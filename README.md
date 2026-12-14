@@ -81,6 +81,8 @@ flowchart LR
 2. Align tracks to the possession’s plays.
 3. Answer from evidence — citations jump the reel.
 
+HUD: modern Cloudflare-orange gradient brackets on every player, green/red make–miss on the ball and callouts.
+
 ## Run locally
 
 ```bash

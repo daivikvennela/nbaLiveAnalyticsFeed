@@ -18,11 +18,9 @@ DET_PATH = ROOT / "fixtures" / "cv" / "opening-reel-detections.json"
 CUES_PATH = ROOT / "fixtures" / "demo" / "cues.json"
 REEL_PATH = ROOT / "fixtures" / "demo" / "opening-reel.json"
 
-BKN = (248, 248, 252)
-BKN_EDGE = (154, 154, 168)
-DET = (46, 16, 200)  # BGR Pistons red
-DET_EDGE = (8, 5, 26)
-ORANGE = (31, 130, 246)
+ORANGE = (31, 130, 246)  # BGR Cloudflare orange mid
+ORANGE_HI = (120, 192, 255)
+ORANGE_LO = (10, 90, 196)
 MAKE = (140, 214, 61)
 MISS = (92, 92, 255)
 WHITE = (245, 245, 247)
@@ -112,14 +110,8 @@ def draw_corner(img: np.ndarray, ax, ay, bx, by, cx, cy, c0, c1, thickness: int)
     cv2.addWeighted(overlay, 0.85, img, 0.15, 0, img)
 
 
-def draw_brackets(img: np.ndarray, x, y, w, h, team: str | None, thickness: int = 3):
+def draw_brackets(img: np.ndarray, x, y, w, h, thickness: int = 3):
     length = max(10, int(min(18, h * 0.2)))
-    if team == "BKN":
-        c0, c1 = BKN, BKN_EDGE
-    elif team == "DET":
-        c0, c1 = DET_EDGE, DET
-    else:
-        c0, c1 = ORANGE, (80, 170, 255)
     corners = [
         (x, y, x + length, y, x, y + length),
         (x + w, y, x + w - length, y, x + w, y + length),
@@ -127,11 +119,12 @@ def draw_brackets(img: np.ndarray, x, y, w, h, team: str | None, thickness: int 
         (x + w, y + h, x + w - length, y + h, x + w, y + h - length),
     ]
     for ax, ay, bx, by, cx, cy in corners:
-        draw_corner(img, int(ax), int(ay), int(bx), int(by), int(cx), int(cy), c0, c1, thickness + 1)
-        draw_corner(img, int(ax), int(ay), int(bx), int(by), int(cx), int(cy), c1, c0, max(1, thickness - 1))
+        draw_corner(img, int(ax), int(ay), int(bx), int(by), int(cx), int(cy), ORANGE_LO, ORANGE, thickness + 2)
+        draw_corner(img, int(ax), int(ay), int(bx), int(by), int(cx), int(cy), ORANGE_LO, ORANGE_HI, thickness + 1)
+        draw_corner(img, int(ax), int(ay), int(bx), int(by), int(cx), int(cy), ORANGE_HI, ORANGE, max(1, thickness - 1))
 
 
-def draw_tag(img: np.ndarray, text: str, x: int, y: int, team: str | None, result: str | None):
+def draw_tag(img: np.ndarray, text: str, x: int, y: int, result: str | None):
     font = cv2.FONT_HERSHEY_SIMPLEX
     scale = 0.48
     thick = 1
@@ -142,9 +135,8 @@ def draw_tag(img: np.ndarray, text: str, x: int, y: int, team: str | None, resul
     bw, bh = tw + pad_x * 2, th + pad_y * 2
     lx = max(4, min(x, img.shape[1] - bw - 4))
     ly = max(4, y - bh - 6)
-    accent = BKN if team == "BKN" else DET if team == "DET" else ORANGE
     cv2.rectangle(img, (lx, ly), (lx + bw, ly + bh), (12, 12, 16), -1)
-    cv2.rectangle(img, (lx, ly), (lx + 3, ly + bh), accent, -1)
+    cv2.rectangle(img, (lx, ly), (lx + 3, ly + bh), ORANGE, -1)
     color = MAKE if result == "make" else MISS if result == "miss" else WHITE
     cv2.putText(img, label, (lx + pad_x, ly + bh - pad_y - 1), font, scale, color, thick, cv2.LINE_AA)
 
@@ -221,12 +213,12 @@ def render_clip(clip: dict, det: dict, cues: list[dict], out_fps: float = 30.0) 
                 team = sampled
                 team_cache[p["id"]] = sampled
             x, y, w, h = b[0] * W, b[1] * H, b[2] * W, b[3] * H
-            draw_brackets(frame, x, y, w, h, team)
+            draw_brackets(frame, x, y, w, h)
             drawn.append({"id": p["id"], "box": b, "team": team, "area": b[2] * b[3]})
 
         hoop = box_at(det.get("hoop", {}).get("keys", []), t_ms)
         if hoop:
-            draw_brackets(frame, hoop[0] * W, hoop[1] * H, hoop[2] * W, hoop[3] * H, None, 2)
+            draw_brackets(frame, hoop[0] * W, hoop[1] * H, hoop[2] * W, hoop[3] * H, 2)
 
         active = [c for c in cues if c["startMs"] <= t_ms <= c["endMs"] and not c.get("secondary")]
         ball_result = None
@@ -317,8 +309,7 @@ def render_clip(clip: dict, det: dict, cues: list[dict], out_fps: float = 30.0) 
             ac = active_by.get(st["player"])
             result = cue_result(ac) if ac else None
             label = tag_label(st["player"], st.get("number"))
-            team = d["team"] or (st.get("team") if st.get("team") in ("BKN", "DET") else None)
-            draw_tag(frame, label, int(d["box"][0] * W), int(d["box"][1] * H), team, result)
+            draw_tag(frame, label, int(d["box"][0] * W), int(d["box"][1] * H), result)
 
         # Title chip
         title = clip.get("title", "")
