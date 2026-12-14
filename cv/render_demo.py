@@ -460,25 +460,23 @@ def write_mp4(frames: list[np.ndarray], path: Path, fps: float = 60.0):
     print(f"Wrote {path} ({path.stat().st_size / 1e6:.1f} MB, {len(frames)} frames @ {fps}fps, {target_w}x{target_h})")
 
 
-def write_gif_segments(mp4: Path, path: Path, segments: list[tuple[float, float]]):
-    """Smooth README preview — 24fps; concat miss + make so both marks are visible."""
+def write_gif_from_mp4(mp4: Path, path: Path, start_s: float, dur_s: float):
+    """Single continuous clip for the README — 24fps, no hard cuts between plays."""
     import subprocess
 
-    inputs: list[str] = []
-    for start_s, dur_s in segments:
-        inputs.extend(["-ss", str(start_s), "-t", str(dur_s), "-i", str(mp4)])
-
-    parts = []
-    for i in range(len(segments)):
-        parts.append(f"[{i}:v]fps=24,scale=720:-1:flags=lanczos,setpts=PTS-STARTPTS[v{i}]")
-    concat_in = "".join(f"[v{i}]" for i in range(len(segments)))
-    filt = (
-        ";".join(parts)
-        + f";{concat_in}concat=n={len(segments)}:v=1:a=0[v];"
-        + "[v]split[s0][s1];[s0]palettegen=max_colors=96:stats_mode=diff[p];"
-        + "[s1][p]paletteuse=dither=sierra2_4a"
-    )
-    cmd = [ffmpeg_bin(), "-y", *inputs, "-filter_complex", filt, str(path)]
+    cmd = [
+        ffmpeg_bin(),
+        "-y",
+        "-ss",
+        str(start_s),
+        "-t",
+        str(dur_s),
+        "-i",
+        str(mp4),
+        "-vf",
+        "fps=24,scale=720:-1:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=96:stats_mode=diff[p];[s1][p]paletteuse=dither=sierra2_4a",
+        str(path),
+    ]
     subprocess.run(cmd, check=True, capture_output=True)
     print(f"Wrote {path} ({path.stat().st_size / 1e6:.1f} MB)")
 
@@ -506,19 +504,10 @@ def main():
 
     write_mp4(all_frames, OUT_MP4, fps=out_fps)
 
-    # GIF: miss (clip 4) then dunk make (clip 7) so both notations show clearly.
-    miss_cue = next(c for c in cues.get("4", []) if cue_result(c) == "miss")
+    # README GIF: just the Williams dunk — one clean continuous beat (no clipped multi-clip join).
     dunk_cue = next(c for c in cues.get("7", []) if c.get("kind") == "DUNK")
-    miss_abs = clip_starts["4"] + miss_cue["startMs"] / 1000.0
     dunk_abs = clip_starts["7"] + dunk_cue["startMs"] / 1000.0
-    write_gif_segments(
-        OUT_MP4,
-        OUT_GIF,
-        [
-            (miss_abs + 0.15, 2.2),
-            (dunk_abs + 0.2, 3.0),
-        ],
-    )
+    write_gif_from_mp4(OUT_MP4, OUT_GIF, start_s=dunk_abs, dur_s=3.2)
 
 
 if __name__ == "__main__":
